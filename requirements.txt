@@ -1,0 +1,5 @@
+# Cricket Performance Analytics and Visualization System
+# Phase 1: Minimal Dependencies for Initial Setup, Dataset Inspection & Tests
+
+pytest>=8.0.0
+streamlit>=1.35.0

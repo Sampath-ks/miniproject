@@ -1,0 +1,2 @@
+# Raw dataset directory
+# Place uncompressed cricket match JSON files here or configure CRICKET_DATA_DIR in .env

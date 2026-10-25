@@ -1,0 +1,2 @@
+# Processed data directory
+# Future pipeline artifacts (e.g. Parquet, DuckDB, or SQLite databases) will be written here

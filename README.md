@@ -1,158 +1,134 @@
-# Cricket Performance Analytics and Visualization System
+# Cricket Performance Analytics System
 
-A student-level Data Science project designed to analyze, profile, and visualize historical cricket match data across international and domestic formats (T20, ODI, Test).
-
----
-
-## 1. Project Overview
-
-Cricket match datasets (such as ball-by-ball records from Cricsheet) are rich, hierarchical, and deeply nested. This application aims to provide:
-- Comprehensive player, batting, and bowling analytics.
-- Team, match, and venue intelligence.
-- Head-to-head player comparisons with interactive Plotly graphics.
-- Predictive machine learning experiments for player/match performance.
-- Automated data quality and integrity profiling.
+A data-science mini project that turns raw ball-by-ball T20 data from **IPL**, **Syed Mushtaq Ali Trophy (SMAT)** and **India Men's T20 Internationals** into one unified database, and uses it to analyse the performance of Indian male T20 cricketers.
 
 ---
 
-## 2. Current Implementation Status
+## 1. What problem are we solving?
 
-**Current Stage**: `Phase 1: Initial Setup & Dataset Inspection Foundation`
+A player's T20 record is scattered across competitions — IPL, domestic SMAT and India T20Is — stored in thousands of separate CSV files with different formats and naming. Answering simple questions is hard:
 
-In this initial phase, we have implemented the non-destructive discovery and inspection foundation without jumping prematurely to database schemas or analytics models:
-- [x] Centralized, decoupled configuration module with reliable path resolution (`src/config.py`).
-- [x] Standard-library `.env` parser avoiding unnecessary third-party dependencies.
-- [x] Safe, non-destructive recursive dataset inspection engine (`src/ingestion/inspect_dataset.py`).
-- [x] Deterministic sampling and schema profiling (identifying format, delivery layout, player registries, outcomes).
-- [x] High-efficiency two-tiered duplicate file detection (size grouping followed by fast header/footer hashing).
-- [x] Command-line interface with custom sampling, output targets, and error handling (`scripts/inspect_dataset.py`).
-- [x] Minimal, decoupled Streamlit dashboard (`app.py`) displaying real inspection metrics without re-scanning files on rerun.
-- [x] Automated pytest test suite covering all edge cases, synthetic malformed/empty files, and path resolution (`tests/`).
+- How does a player perform for India compared with the IPL or SMAT?
+- Who performs best in the powerplay, middle overs or death overs?
+- How does a particular batter fare against a particular bowler?
+- Which batting position suits a player best?
+
+This project builds **one unified player identity and one consistent set of statistics** across all three competitions.
+
+## 2. Who does it help?
+
+| User | How it helps |
+|---|---|
+| Selectors & team analysts | Compare domestic, franchise and international form; decide batting positions |
+| Coaches | Study match-ups and phase-wise strengths and weaknesses |
+| Fantasy cricket players | Form and match-up data before picking a team |
+| Fans & journalists | Reliable stats in one place |
+
+## 3. Features (mini project scope)
+
+1. **Batting analysis** — runs, average, strike rate, boundaries, dismissals
+2. **Bowling analysis** — wickets, economy, average, strike rate
+3. **Player comparison** — side-by-side stats (+ ML performance prediction if feasible)
+4. **Batter vs bowler** — head-to-head match-ups
+5. **Match phase analysis** — powerplay / middle overs / death overs
+6. **Best batting position** — historical analysis (+ ML prediction if feasible)
 
 ---
 
-## 3. Prerequisites
+## 4. Architecture
 
-- **Python**: Version `3.10` or higher (`python --version`)
-- **Operating System**: Windows (PowerShell) / Linux / macOS
-- **Git**: For version control
+```mermaid
+flowchart TD
+  A[Raw Cricsheet CSVs: IPL, SMAT, T20I] --> B[Python pipeline: clean, standardise, resolve player identities, validate]
+  B --> C[Unified database: 10 tables]
+  C --> D[Statistics & analytics]
+  D --> E[Streamlit dashboard]
+  C -. later .-> F[FastAPI backend]
+  F -. later .-> G[React web app / PWA]
+```
+
+**Database tables:** `competitions`, `teams`, `players`, `matches`, `match_players`, `innings`, `deliveries`, `batting_stats`, `bowling_stats`, `player_performance`.
+
+**Tech stack:** Python, Pandas, NumPy, SQLite / DuckDB, Streamlit + Plotly (mini project). FastAPI + React is planned for a later stage.
 
 ---
 
-## 4. Virtual Environment Setup & Installation
+## 5. Dataset
 
-Follow these exact steps in **Windows PowerShell**:
+Data comes from [Cricsheet](https://cricsheet.org/downloads/) (free, ball-by-ball). **Raw data is not committed to Git** (see `.gitignore`) — download it and place it like this:
+
+```
+data/raw/
+├── IPL/                 # 1,243 matches — <id>.csv + <id>_info.csv
+├── SMAT/                #   695 matches — <id>.csv + <id>_info.csv
+├── T20_MENS/            # 3,646 matches — older single-file format (all countries; India matches are filtered)
+└── T20_MENS_WORLDCUP/   #   230 matches — all already contained in T20_MENS (deduplicated by match_id)
+```
+
+Notes:
+- `all_matches.csv` files are merged copies of the per-match files and are ignored.
+- `T20_MENS` uses Cricsheet's older CSV layout (`info,...` and `ball,...` rows in one file) and needs its own reader.
+- Processed output goes to `data/processed/`.
+
+---
+
+## 6. Project structure
+
+```
+app.py                  Streamlit dashboard
+src/
+  config.py             Configuration & path resolution
+  ingestion/            Reading raw files
+  preprocessing/        Cleaning & standardisation
+  database/             Schema & loading
+  cricket_rules/        Cricket rules (legal balls, bowler wickets, phases)
+  features/             Derived features
+  analytics/            Statistics for the six features
+  machine_learning/     Optional prediction models
+scripts/                Command-line tools
+tests/                  pytest suite
+data/raw, data/processed, reports/
+```
+
+---
+
+## 7. Setup (Windows PowerShell)
 
 ```powershell
-# 1. Navigate to the project root
 cd D:\coding\mini_project
-
-# 2. Create the virtual environment
 python -m venv .venv
-
-# 3. Activate the virtual environment
 .\.venv\Scripts\Activate.ps1
-
-# 4. Install the minimal dependencies for Phase 1
 python -m pip install -r requirements.txt
+Copy-Item .env.example .env      # set CRICKET_DATA_DIR=data/raw
 ```
 
-> **Note on Dependencies**: Only `pytest` and `streamlit` are installed for Phase 1. Heavy analytics and machine-learning libraries (`pandas`, `numpy`, `scikit-learn`, `plotly`, `duckdb`) will be introduced in subsequent phases as their respective pipelines are built.
-
----
-
-## 5. Dataset Configuration
-
-The system does not hardcode local paths. You can point the application to any cricket JSON folder using an environment variable or a local `.env` file.
-
-1. Copy the example configuration template:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-
-2. Edit `.env` to match your raw dataset directory:
-   ```ini
-   # Relative to project root:
-   CRICKET_DATA_DIR=data/raw
-
-   # Or an external directory on your machine:
-   # CRICKET_DATA_DIR=D:/cricket_data/tests_json
-
-   # Reports output directory:
-   CRICKET_REPORTS_DIR=reports
-
-   # Default inspection sample size:
-   CRICKET_INSPECT_SAMPLE_SIZE=50
-   ```
-
----
-
-## 6. Running Dataset Inspection (CLI)
-
-The inspection utility discovers JSON files, assesses file sizes, checks for duplicates, and inspects a sample of files for schema variations.
-
-```powershell
-# Inspect configured dataset directory with default sample size:
-python scripts/inspect_dataset.py
-
-# Inspect an external directory with a custom sample size:
-python scripts/inspect_dataset.py --data-dir "D:\chrome_downloads\sat_json" --sample-size 100
-
-# Specify custom report output file:
-python scripts/inspect_dataset.py --output reports/custom_inspection.json
-
-# Perform fast inventory scan without parsing JSON contents:
-python scripts/inspect_dataset.py --inventory-only
-```
-
----
-
-## 7. Running the Automated Test Suite
-
-Run unit tests using pytest:
+Run tests and the dashboard:
 
 ```powershell
 python -m pytest -q
+streamlit run app.py             # opens http://localhost:8501
 ```
 
-Tests run completely in isolation using synthetic fixtures and temporary directories. They do not depend on the actual raw cricket dataset being present.
-
 ---
 
-## 8. Launching the Streamlit Application
+## 8. Roadmap
 
-Start the Phase 1 interactive dashboard:
+| # | Task | Status |
+|---|---|---|
+| 1 | Requirements & data sources | Done |
+| 2 | Collect and organise datasets | Done |
+| 3 | Project skeleton, config, tests, Phase-1 dashboard | Done |
+| 4 | CSV ingestion (modern + legacy Cricsheet formats) | Next |
+| 5 | Cleaning, standardisation, player identity resolution | Planned |
+| 6 | Build and populate the 10-table database | Planned |
+| 7 | Batting / bowling stats + validation | Planned |
+| 8 | Streamlit dashboard for the six features | Planned |
+| 9 | ML experiments (comparison, batting position) | If feasible |
+| 10 | FastAPI + React web app / PWA | Future |
 
-```powershell
-streamlit run app.py
-```
+## 9. Known limitations
 
-The application will launch in your browser (typically at `http://localhost:8501`) and display:
-- Real filesystem inventory counts (total files, storage size, min/max file sizes).
-- Schema family breakdown (`cricsheet_modern_overs`, `cricsheet_legacy_deliveries`, etc.).
-- Formats discovered (T20, ODI, Test).
-- Discovered team names and venues.
-- Data quality diagnostics (empty files, malformed JSON, potential duplicates).
+- The existing Phase-1 inspector (`scripts/inspect_dataset.py`) was written for Cricsheet **JSON**; the datasets are now **CSV**, so ingestion in step 4 replaces it.
+- Full dataset coverage and ML feasibility are still to be validated.
 
----
-
-## 9. Expected Output Files
-
-Running inspection generates a machine-readable JSON report:
-- `reports/latest_inspection.json`: Contains full inventory statistics, schema distributions, error diagnostics, and timestamps.
-
----
-
-## 10. Known Limitations
-
-1. **Sampling vs. Complete Scan**: The schema inspection analyzes a representative sample (default: 50 files) to keep execution fast. Rare schema anomalies in uninspected files will only surface during complete ingestion.
-2. **Format Variations**: Older Cricsheet match files (pre-2020) structure deliveries as flat lists, whereas modern versions structure them by overs. Ingestion in Phase 2 must accommodate both variants.
-3. **Multi-Day Match Incompleteness**: Incomplete or abandoned matches may have fewer innings than expected for the match format.
-
----
-
-## 11. Planned Next Phase (Phase 2)
-
-- **Database Engine Selection**: Benchmarking DuckDB vs. SQLite vs. Parquet for ball-by-ball cricket queries.
-- **Normalized Ingestion Pipeline**: Parsing match metadata, teams, players, innings, and ball-by-ball delivery events into structured tables.
-- **Deduplication & Integrity Enforcement**: Handling duplicate match IDs and corrupt records during bulk load.
+Data © Cricsheet, used under its licence (see the `LICENSE.txt` shipped with each download).

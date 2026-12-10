@@ -133,6 +133,22 @@ Rules applied (`src/cricket_rules/rules.py`): wides are not balls faced; wides a
 
 Spot checks against official records: IPL career wickets to 2025 (Chahal 221, Bhuvneshwar 198, Narine 192) and Kohli's IPL 2016 (973 runs) match exactly.
 
+### Dashboard
+
+`streamlit run app.py` opens a multi-page dashboard (needs the database built first). The sidebar filters (competitions, season range, Indian players only) apply to every page.
+
+| Page | What it shows |
+|---|---|
+| Home | Dataset overview, top run-scorers and wicket-takers |
+| Batting analysis | Player profile by competition and season, dismissal types, score distribution, all innings; leaderboard |
+| Bowling analysis | Player profile, wickets/economy by season, wicket types, best figures; leaderboard |
+| Player comparison | Two batters or bowlers side by side: overall, by competition, by year, by phase |
+| Batter vs bowler | Head-to-head record with a verdict; a batter's or bowler's best and worst match-ups |
+| Match phases | Powerplay / middle / death profile for a player; phase leaderboards |
+| Best batting position | Average, strike rate and impact (avg x SR / 100) per position; recommended position |
+
+"Indian players" = anyone who played SMAT or represented India in a T20I. Queries live in `src/analytics/queries.py`; pages in `dashboard/`.
+
 Run tests and the dashboard:
 
 ```powershell
@@ -153,7 +169,7 @@ streamlit run app.py             # opens http://localhost:8501
 | 5 | Cleaning, standardisation, player identity resolution | Done |
 | 6 | Build and populate the 10-table database | Done |
 | 7 | Batting / bowling stats + validation | Done |
-| 8 | Streamlit dashboard for the six features | Planned |
+| 8 | Streamlit dashboard for the six features | Done (statistics; ML parts pending) |
 | 9 | ML experiments (comparison, batting position) | If feasible |
 | 10 | FastAPI + React web app / PWA | Future |
 

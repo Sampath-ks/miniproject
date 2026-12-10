@@ -102,6 +102,14 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env      # set CRICKET_DATA_DIR=data/raw
 ```
 
+Read all raw files and write a data-quality report (`reports/load_report.json`):
+
+```powershell
+python scripts/load_raw.py
+```
+
+Current result: 2,224 matches (IPL 1,243 / SMAT 695 / India T20I 286), about 520k deliveries, 2,435 players, 0 read errors.
+
 Run tests and the dashboard:
 
 ```powershell
@@ -118,8 +126,8 @@ streamlit run app.py             # opens http://localhost:8501
 | 1 | Requirements & data sources | Done |
 | 2 | Collect and organise datasets | Done |
 | 3 | Project skeleton, config, tests, Phase-1 dashboard | Done |
-| 4 | CSV ingestion (modern + legacy Cricsheet formats) | Next |
-| 5 | Cleaning, standardisation, player identity resolution | Planned |
+| 4 | CSV ingestion (modern + legacy Cricsheet formats) | Done |
+| 5 | Cleaning, standardisation, player identity resolution | Next |
 | 6 | Build and populate the 10-table database | Planned |
 | 7 | Batting / bowling stats + validation | Planned |
 | 8 | Streamlit dashboard for the six features | Planned |
@@ -128,7 +136,8 @@ streamlit run app.py             # opens http://localhost:8501
 
 ## 9. Known limitations
 
-- The existing Phase-1 inspector (`scripts/inspect_dataset.py`) was written for Cricsheet **JSON**; the datasets are now **CSV**, so ingestion in step 4 replaces it.
+- The Phase-1 inspector (`scripts/inspect_dataset.py`) targets Cricsheet **JSON**; use `scripts/load_raw.py` for the CSV datasets.
+- Every player carries a Cricsheet person id, used for cross-competition identity. One SMAT player (`Lalchhuanliana`, 3 matches) appears in deliveries without an id or playing-XI entry and needs manual handling.
 - Full dataset coverage and ML feasibility are still to be validated.
 
 Data © Cricsheet, used under its licence (see the `LICENSE.txt` shipped with each download).

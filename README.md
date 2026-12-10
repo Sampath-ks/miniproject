@@ -110,6 +110,29 @@ python scripts/load_raw.py
 
 Current result: 2,224 matches (IPL 1,243 / SMAT 695 / India T20I 286), about 520k deliveries, 2,435 players, 0 read errors.
 
+Build the SQLite database (`data/processed/cricket.db`, about 90 seconds, safe to re-run):
+
+```powershell
+python scripts/build_database.py
+```
+
+| Table | Rows |
+|---|---|
+| competitions | 3 |
+| teams | 73 |
+| players | 2,447 |
+| matches | 2,224 |
+| match_players | 49,628 |
+| innings | 4,484 |
+| deliveries | 520,625 |
+| batting_stats | 34,299 |
+| bowling_stats | 26,275 |
+| player_performance | 2,436 |
+
+Rules applied (`src/cricket_rules/rules.py`): wides are not balls faced; wides and no-balls are not legal balls; byes and leg-byes are not charged to the bowler; run outs, retirements and obstructing the field are not bowler wickets; retired hurt is not out; super-over innings are kept in `deliveries` but excluded from player stats. Phases: powerplay overs 1-6, middle 7-15, death 16-20.
+
+Spot checks against official records: IPL career wickets to 2025 (Chahal 221, Bhuvneshwar 198, Narine 192) and Kohli's IPL 2016 (973 runs) match exactly.
+
 Run tests and the dashboard:
 
 ```powershell
@@ -127,9 +150,9 @@ streamlit run app.py             # opens http://localhost:8501
 | 2 | Collect and organise datasets | Done |
 | 3 | Project skeleton, config, tests, Phase-1 dashboard | Done |
 | 4 | CSV ingestion (modern + legacy Cricsheet formats) | Done |
-| 5 | Cleaning, standardisation, player identity resolution | Next |
-| 6 | Build and populate the 10-table database | Planned |
-| 7 | Batting / bowling stats + validation | Planned |
+| 5 | Cleaning, standardisation, player identity resolution | Done |
+| 6 | Build and populate the 10-table database | Done |
+| 7 | Batting / bowling stats + validation | Done |
 | 8 | Streamlit dashboard for the six features | Planned |
 | 9 | ML experiments (comparison, batting position) | If feasible |
 | 10 | FastAPI + React web app / PWA | Future |
@@ -138,6 +161,9 @@ streamlit run app.py             # opens http://localhost:8501
 
 - The Phase-1 inspector (`scripts/inspect_dataset.py`) targets Cricsheet **JSON**; use `scripts/load_raw.py` for the CSV datasets.
 - Every player carries a Cricsheet person id, used for cross-competition identity. One SMAT player (`Lalchhuanliana`, 3 matches) appears in deliveries without an id or playing-XI entry and needs manual handling.
-- Full dataset coverage and ML feasibility are still to be validated.
+- **No Afghanistan matches:** the Cricsheet downloads contain no matches involving Afghanistan, so India v Afghanistan T20Is (e.g. Kohli's 122*, Rohit's 121*) are missing and career T20I totals are lower than official figures.
+- SMAT coverage starts in 2015/16; T20I coverage of early years (2006-2015) is sparse.
+- A few substitute fielders appear only as catchers without a Cricsheet id (`needs_review = 1`); this does not affect batting or bowling stats.
+- ML feasibility is still to be validated.
 
 Data © Cricsheet, used under its licence (see the `LICENSE.txt` shipped with each download).

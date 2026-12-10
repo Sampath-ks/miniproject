@@ -15,6 +15,7 @@ from src.analytics.queries import Filters
 from src.config import config
 
 DB_PATH: Path = config.processed_dir / "cricket.db"
+MODEL_PATH: Path = config.processed_dir / "models" / "performance.joblib"
 
 COMPETITION_LABELS = {"IPL": "IPL", "SMAT": "SMAT", "T20I": "India T20I"}
 COMPETITION_COLORS = {"IPL": "#2563EB", "SMAT": "#F59E0B", "T20I": "#059669", "All": "#475569"}
@@ -26,6 +27,18 @@ ACCENT = "#2563EB"
 def get_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, check_same_thread=False)
     return conn
+
+
+@st.cache_resource(show_spinner="Loading prediction models...")
+def get_models():
+    """The trained ModelBundle, or None if scripts/train_models.py has not run."""
+    from src.machine_learning import models
+    return models.load(MODEL_PATH)
+
+
+def models_missing_note() -> None:
+    st.info("Prediction models are not trained yet. Run:")
+    st.code("python scripts/train_models.py", language="powershell")
 
 
 def db_ready() -> bool:

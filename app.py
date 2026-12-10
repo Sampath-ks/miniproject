@@ -34,6 +34,9 @@ pages = {
         st.Page(PAGES / "positions.py", title="Best batting position",
                 icon=":material/format_list_numbered:"),
     ],
+    "Machine learning": [
+        st.Page(PAGES / "models.py", title="Model report", icon=":material/model_training:"),
+    ],
 }
 
 nav = st.navigation(pages)

@@ -1,10 +1,11 @@
-"""Feature 3 - Player comparison (statistics; ML prediction comes later)."""
+"""Feature 3 - Player comparison: statistics plus ML next-innings prediction."""
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from src.dashboard.common import (chart, current_filters, empty_note, player_name,
+from src.dashboard.common import (COMPETITION_LABELS, chart, current_filters, empty_note,
+                                  get_models, models_missing_note, player_name,
                                   player_picker, run, style_fig, table)
 
 st.title("Player comparison")
@@ -107,4 +108,65 @@ with st.expander("Full tables"):
     st.markdown(f"**{name_b}**")
     table(sb, {c: c for c in sb.columns})
 
-st.caption("ML performance prediction for comparisons is planned once feasibility is validated.")
+# ---------------------------------------------------------------------------
+# ML: predicted next innings
+# ---------------------------------------------------------------------------
+st.markdown("---")
+st.subheader("Predicted next innings (machine learning)")
+bundle = get_models()
+if bundle is None:
+    models_missing_note()
+    st.stop()
+
+from src.machine_learning import models as ml  # noqa: E402
+
+c1, c2 = st.columns(2)
+comp = c1.selectbox("Competition context", ["IPL", "T20I", "SMAT"], key=f"ml_comp_{role}",
+                    format_func=COMPETITION_LABELS.get)
+inn = c2.radio("Innings", [1, 2], horizontal=True, key=f"ml_inn_{role}",
+               format_func=lambda i: "Batting first" if i == 1 else "Chasing")
+
+if role == "bat":
+    rows = []
+    for pid_, nm in ((a, name_a), (b, name_b)):
+        hist = bundle.bat_history[bundle.bat_history["player_id"] == pid_]
+        if hist.empty:
+            continue
+        usual = int(round(hist["position"].tail(20).median()))
+        p = ml.predict_batting(bundle, pid_, comp, inn, positions=[usual])
+        r = p.iloc[0]
+        rows.append({"Player": nm, "Position": usual, "Expected runs": r["expected_runs"],
+                     "Expected SR": r["expected_sr"], "Last-10 avg": r["form_rpi"],
+                     "Career runs/inns": r["career_rpi"], "Innings so far": r["innings_so_far"]})
+    pred = pd.DataFrame(rows)
+    if not pred.empty:
+        st.dataframe(pred.round(1), hide_index=True, width="stretch")
+        fig = px.bar(pred.melt(id_vars="Player", value_vars=["Expected runs", "Last-10 avg",
+                                                             "Career runs/inns"]),
+                     x="variable", y="value", color="Player", barmode="group",
+                     color_discrete_map=COLORS, text_auto=".1f",
+                     title="Expected runs vs recent form vs career")
+        chart(style_fig(fig, 320))
+    m = bundle.metrics.get("batting_runs", {}).get("model", {})
+else:
+    rows = []
+    for pid_, nm in ((a, name_a), (b, name_b)):
+        p = ml.predict_bowling(bundle, pid_, comp, inn)
+        if p:
+            rows.append({"Player": nm, "Expected wickets": p["expected_wickets"],
+                         "Expected economy": p["expected_economy"],
+                         "Last-10 wkts/inns": p["form_wpi"], "Last-10 economy": p["form_econ"],
+                         "Career economy": p["career_econ"],
+                         "Innings so far": p["innings_so_far"]})
+    pred = pd.DataFrame(rows)
+    if not pred.empty:
+        st.dataframe(pred, hide_index=True, width="stretch")
+    m = bundle.metrics.get("bowling_economy", {}).get("model", {})
+
+season = m.get("season", {})
+st.caption(
+    "Expected values, not guarantees: a single T20 innings is highly random. "
+    "Model = gradient boosting on career, recent form, position, competition and the "
+    "league's current scoring level, blended 50/50 with last-10 form. "
+    f"On unseen 2023+ seasons its player-season ranking correlation is "
+    f"{season.get('spearman', '-')}. See **Model report** for full accuracy figures.")

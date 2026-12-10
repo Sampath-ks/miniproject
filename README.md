@@ -149,6 +149,29 @@ Spot checks against official records: IPL career wickets to 2025 (Chahal 221, Bh
 
 "Indian players" = anyone who played SMAT or represented India in a T20I. Queries live in `src/analytics/queries.py`; pages in `dashboard/`.
 
+### Machine learning
+
+Train after building the database (about 1-2 minutes); writes `data/processed/models/performance.joblib` and `reports/ml_report.json`:
+
+```powershell
+python scripts/train_models.py
+```
+
+**Performance prediction (used on the Player comparison page).** Gradient-boosted trees predict a player's *expected* runs and strike rate (batters) or wickets and economy (bowlers) in their next innings. Features use only earlier innings (no leakage): smoothed career averages, last-10 form, batting position, competition, batting first/chasing and the league's recent scoring level. Runs and economy are modelled relative to that scoring level, so rising T20 scores do not bias the model. The output is blended 50/50 with last-10 form (weight chosen on a validation season).
+
+Tested on unseen 2023+ seasons (trained up to 2022), the model beats the player's career average on every target:
+
+| Target | Per-innings RMSE (model / career avg) | Season ranking corr. (model / career avg) |
+|---|---|---|
+| Runs | 21.67 / 21.89 | 0.84 / 0.74 |
+| Strike rate | 52.4 / 53.1 | 0.70 / 0.52 |
+| Wickets | 1.023 / 1.027 | 0.61 / 0.50 |
+| Economy | 3.12 / 3.27 | 0.67 / 0.55 |
+
+Single-innings errors stay large for every method, because one T20 innings is very random. The predictions are expected values, not guarantees.
+
+**Best batting position (tested, not used).** A style-based model (strike rate, boundary %, dot %, six share, balls per dismissal → relative impact at each position) was evaluated on 229 held-out players. It picked their actual best position 30% of the time, against 41.5% for "the position they bat at most" and 37% for random choice. Because it does not beat simple baselines, the dashboard uses the historical recommendation and reports this result on the Model report page.
+
 Run tests and the dashboard:
 
 ```powershell
@@ -169,8 +192,8 @@ streamlit run app.py             # opens http://localhost:8501
 | 5 | Cleaning, standardisation, player identity resolution | Done |
 | 6 | Build and populate the 10-table database | Done |
 | 7 | Batting / bowling stats + validation | Done |
-| 8 | Streamlit dashboard for the six features | Done (statistics; ML parts pending) |
-| 9 | ML experiments (comparison, batting position) | If feasible |
+| 8 | Streamlit dashboard for the six features | Done |
+| 9 | ML experiments (comparison, batting position) | Done: performance prediction works; position prediction tested and not feasible |
 | 10 | FastAPI + React web app / PWA | Future |
 
 ## 9. Known limitations

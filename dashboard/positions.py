@@ -1,11 +1,12 @@
-"""Feature 6 - Best batting position (historical; ML prediction comes later)."""
+"""Feature 6 - Best batting position (historical recommendation; ML tested and reported)."""
 
 import plotly.express as px
 import streamlit as st
 
 from src.analytics.queries import best_position
-from src.dashboard.common import (chart, current_filters, empty_note, fmt, metric_row,
-                                  player_picker, run, style_fig, table)
+from src.dashboard.common import (chart, current_filters, empty_note, fmt, get_models,
+                                  metric_row, models_missing_note, player_picker, run,
+                                  style_fig, table)
 
 st.title("Best batting position")
 st.caption("Batting position = the order in which the batter came to the crease, "
@@ -66,4 +67,27 @@ if pid is not None:
                "outs": "Outs", "average": "Avg", "strike_rate": "SR", "impact": "Impact",
                "highest": "HS", "fifties": "50s", "hundreds": "100s",
                "boundary_pct": "Boundary %"})
-    st.caption("ML prediction of the best position is planned once feasibility is validated.")
+
+    with st.expander("Can machine learning predict the best position? (tested: not with this data)"):
+        bundle = get_models()
+        pos = bundle.metrics.get("best_position") if bundle else None
+        if not pos:
+            models_missing_note()
+        else:
+            st.markdown(
+                f"""
+We trained a model that learns which **batting styles** (strike rate, boundary %, dot %,
+six share, balls per dismissal) succeed at which positions, and tested it on
+**{pos['players_with_2plus_positions']} players it never saw**.
+
+| Method | Picks the player's actual best position |
+|---|---|
+| ML style model | **{pos['top1_accuracy_model']:.0%}** |
+| "Position they bat at most" | {pos['top1_accuracy_most_used_position']:.0%} |
+| Random choice | {pos['top1_accuracy_random']:.0%} |
+
+The model does **not** beat simple baselines, so its recommendations are not shown.
+Players rarely bat far from their usual slot, so the data cannot reveal how a specific
+player would do somewhere new. The recommendation above is therefore the
+**historical** one, computed directly from the player's own innings.
+""")

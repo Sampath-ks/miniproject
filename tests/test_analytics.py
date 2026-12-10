@@ -102,7 +102,7 @@ def test_best_position_uses_impact() -> None:
 @pytest.mark.skipif(not (PROJECT_ROOT / "data/processed/cricket.db").is_file(),
                     reason="real database not built")
 @pytest.mark.parametrize("page", ["home", "batting", "bowling", "compare", "matchups",
-                                  "phases", "positions"])
+                                  "phases", "positions", "models"])
 def test_dashboard_pages_render(page: str) -> None:
     from streamlit.testing.v1 import AppTest
 

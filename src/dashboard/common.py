@@ -29,11 +29,27 @@ def get_conn() -> sqlite3.Connection:
     return conn
 
 
-@st.cache_resource(show_spinner="Loading prediction models...")
+@st.cache_resource(show_spinner="Loading prediction models (first start can take ~2 minutes)...")
 def get_models():
-    """The trained ModelBundle, or None if scripts/train_models.py has not run."""
-    from src.machine_learning import models
-    return models.load(MODEL_PATH)
+    """The trained ModelBundle.
+
+    Loads the saved model; if it is missing or cannot be unpickled here (e.g. a
+    different scikit-learn version on the hosting server), retrains it from the
+    database once and saves it. Returns None only if there is no database.
+    """
+    from src.machine_learning import models, position_model
+
+    try:
+        bundle = models.load(MODEL_PATH)
+    except Exception:  # incompatible pickle -> retrain below
+        bundle = None
+    if bundle is None and DB_PATH.is_file():
+        with sqlite3.connect(DB_PATH) as conn:
+            bundle = models.train_all(conn)
+            bundle.metrics["best_position"] = position_model.train(
+                position_model.load_batting(conn)).metrics
+        models.save(bundle, MODEL_PATH)
+    return bundle
 
 
 def models_missing_note() -> None:

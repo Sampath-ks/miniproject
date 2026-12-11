@@ -1,9 +1,12 @@
-# Cricket Performance Analytics and Visualization System
-# Phase 1: Minimal Dependencies for Initial Setup, Dataset Inspection & Tests
+# Cricket Performance Analytics
+# Versions pinned to the ones the saved model was trained with (Python 3.10),
+# so the hosted app can load deploy/performance.joblib without retraining.
 
+streamlit==1.65.0
+pandas==2.3.3
+numpy==2.2.6
+plotly==7.2.0
+scikit-learn==1.7.2
+
+# development only
 pytest>=8.0.0
-streamlit>=1.35.0
-pandas>=2.0
-numpy>=1.24
-plotly>=5.20
-scikit-learn>=1.4

@@ -15,9 +15,18 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.dashboard.bootstrap import ensure_artifacts  # noqa: E402
 from src.dashboard.common import db_ready, sidebar_filters  # noqa: E402
 
 st.set_page_config(page_title="Cricket Performance Analytics", page_icon="🏏", layout="wide")
+
+
+@st.cache_resource(show_spinner="Preparing the database (first start only)...")
+def _prepare() -> list[str]:
+    return ensure_artifacts()
+
+
+_prepare()
 
 PAGES = PROJECT_ROOT / "dashboard"
 

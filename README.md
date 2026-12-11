@@ -172,6 +172,21 @@ Single-innings errors stay large for every method, because one T20 innings is ve
 
 **Best batting position (tested, not used).** A style-based model (strike rate, boundary %, dot %, six share, balls per dismissal → relative impact at each position) was evaluated on 229 held-out players. It picked their actual best position 30% of the time, against 41.5% for "the position they bat at most" and 37% for random choice. Because it does not beat simple baselines, the dashboard uses the historical recommendation and reports this result on the Model report page.
 
+### Deploying online (Streamlit Community Cloud)
+
+The raw data is not in the repository, so `deploy/` holds a gzip-compressed copy of the database (19 MB) and the trained model. On first start the app unpacks them into `data/processed/` (a few seconds). If the model cannot be loaded on the server, the app retrains it from the database once (about 30 seconds).
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
+2. **Create app** → repository `Sampath-ks/miniproject`, branch `main`, main file `app.py`.
+3. **Advanced settings** → Python **3.10** (matches the pinned versions in `requirements.txt`).
+4. **Deploy.**
+
+After rebuilding the database or retraining, refresh the deploy copies and commit them:
+
+```powershell
+python scripts/package_for_deploy.py
+```
+
 Run tests and the dashboard:
 
 ```powershell

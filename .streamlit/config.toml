@@ -1,5 +1,27 @@
 [theme]
-primaryColor = "#2563EB"
+base = "dark"
+primaryColor = "#D4AF6A"                 # muted gold: interface accent only, never data
+backgroundColor = "#0B0D12"              # page plane
+secondaryBackgroundColor = "#12151C"     # cards, inputs, sidebar
+textColor = "#ECEEF2"
+borderColor = "#232833"
+dataframeBorderColor = "#1C2029"
+dataframeHeaderBackgroundColor = "#161A22"
+dataframeHeaderTextColor = "#9BA3AF"
+linkColor = "#D4AF6A"
+baseRadius = "10px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+baseFontSize = 15
+headingFontWeights = [700, 650]
+metricValueFontWeight = 650
+# data colours: validated (CVD-safe) against the #12151C surface
+chartCategoricalColors = ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#9887EF"]
+
+[theme.sidebar]
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#151922"
 
 [server]
 headless = true

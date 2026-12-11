@@ -1,20 +1,24 @@
 """Feature 6 - Best batting position (historical recommendation; ML tested and reported)."""
 
-import plotly.express as px
 import streamlit as st
 
 from src.analytics.queries import best_position
-from src.dashboard.common import (chart, current_filters, empty_note, fmt, get_models,
+from src.dashboard import theme
+from src.dashboard.common import (bar, chart, current_filters, empty_note, fmt, get_models,
                                   metric_row, models_missing_note, player_picker, run,
-                                  style_fig, table)
+                                  scatter, table)
 
-st.title("Best batting position")
-st.caption("Batting position = the order in which the batter came to the crease, "
-           "reconstructed from ball-by-ball data.")
+theme.page_header("Batting position",
+                  "Where in the order a batter performs best. Position is the order in which "
+                  "the batter came to the crease, reconstructed from ball-by-ball data.",
+                  eyebrow="Analysis")
 f = current_filters()
 
-pid = player_picker("Batter", f, "bat", default="V Kohli", key="pos_player")
-min_inns = st.slider("Minimum innings at a position to be considered", 1, 30, 5)
+c1, c2, _ = st.columns([1, 1, 1])
+with c1:
+    pid = player_picker("Batter", f, "bat", default="V Kohli", key="pos_player")
+with c2:
+    min_inns = st.slider("Minimum innings at a position", 1, 30, 5)
 
 if pid is not None:
     df = run("batting_by_position", pid, f)
@@ -28,41 +32,35 @@ if pid is not None:
         st.warning(f"No position has {min_inns}+ innings with a dismissal. Lower the minimum.")
     else:
         most = df.sort_values("innings", ascending=False).iloc[0]
-        metric_row([("Best position", f"#{int(best['position'])}"),
-                    ("Average there", fmt(best["average"])),
-                    ("Strike rate there", fmt(best["strike_rate"])),
-                    ("Innings there", int(best["innings"])),
-                    ("Most-used position", f"#{int(most['position'])}")])
-        if int(best["position"]) != int(most["position"]):
-            st.success(f"Performs best at **#{int(best['position'])}**, but has batted most "
-                       f"often at **#{int(most['position'])}**.")
+        bp, mp = int(best["position"]), int(most["position"])
+        if bp != mp:
+            sub = (f"Highest impact at <b>number {bp}</b>, though most innings have come at "
+                   f"<b>number {mp}</b>.")
         else:
-            st.success(f"Already bats most often at the best position, "
-                       f"**#{int(best['position'])}**.")
-        st.caption("Best = highest *impact* (average x strike rate / 100) among positions with "
-                   "enough innings. It rewards scoring both consistently and quickly.")
+            sub = f"Already bats most often at the strongest position, <b>number {bp}</b>."
+        theme.big_number("Best batting position", f"#{bp}", sub)
+        metric_row([("Average at #%d" % bp, fmt(best["average"])),
+                    ("Strike rate at #%d" % bp, fmt(best["strike_rate"])),
+                    ("Innings at #%d" % bp, int(best["innings"])),
+                    ("Impact", fmt(best["impact"]), "average x strike rate / 100")])
 
-    c1, c2 = st.columns(2)
-    with c1:
-        fig = px.bar(df, x="position", y="innings", text_auto=True, title="Innings per position")
-        fig.update_traces(marker_color="#CBD5E1")
-        fig.update_xaxes(dtick=1)
-        chart(style_fig(fig, 320))
-    with c2:
-        fig = px.bar(df, x="position", y="impact", text_auto=True,
-                     title="Impact (avg x SR / 100) per position")
-        colors = ["#2563EB" if best is not None and p == best["position"] else "#93C5FD"
+    df["pos_label"] = "#" + df["position"].astype(int).astype(str)
+    c3, c4 = st.columns(2, gap="medium")
+    with c3:
+        colors = [theme.SERIES[0] if best is not None and p == best["position"] else theme.MUTED_MARK
                   for p in df["position"]]
+        fig = bar(df, "pos_label", "impact", title="Impact by position")
         fig.update_traces(marker_color=colors)
-        fig.update_xaxes(dtick=1)
-        chart(style_fig(fig, 320))
+        chart(fig, key="pos_impact")
+    with c4:
+        chart(bar(df, "pos_label", "innings", title="Innings by position"), key="pos_innings")
 
-    fig = px.scatter(df, x="average", y="strike_rate", size="innings", text="position",
-                     title="Average vs strike rate by position (bubble = innings)")
-    fig.update_traces(textposition="middle center", marker=dict(color="#2563EB", opacity=0.5))
-    fig.update_layout(hovermode="closest")
-    chart(style_fig(fig, 400))
+    chart(scatter(df, "average", "strike_rate", "innings", "pos_label", text="pos_label",
+                  title="Average against strike rate by position (bubble size = innings)",
+                  x_title="Batting average", y_title="Strike rate", height=400),
+          key="pos_scatter")
 
+    theme.section("Numbers")
     table(df, {"position": "Position", "innings": "Inns", "runs": "Runs", "balls": "Balls",
                "outs": "Outs", "average": "Avg", "strike_rate": "SR", "impact": "Impact",
                "highest": "HS", "fifties": "50s", "hundreds": "100s",

@@ -1,60 +1,68 @@
-"""Home: what the system is and what data it holds."""
+"""Overview: hero, dataset scale, leaders and what each page answers."""
 
+import plotly.express as px
 import streamlit as st
 
-from src.dashboard.common import (COMPETITION_LABELS, current_filters, fmt, metric_row, run)
-
-st.title("🏏 Cricket Performance Analytics")
-st.markdown(
-    "Ball-by-ball analysis of **Indian T20 cricketers** across the **IPL**, the "
-    "**Syed Mushtaq Ali Trophy** and **India's T20 internationals**, with one player "
-    "identity across all three competitions."
-)
+from src.dashboard import theme
+from src.dashboard.common import COMPETITION_COLORS, chart, current_filters, fmt, hbar, hchart, run, table
 
 ov = run("overview")
-metric_row([("Matches", ov["matches"]), ("Deliveries", ov["deliveries"]),
-            ("Players", ov["players"]), ("Indian players", ov["indian_players"]),
-            ("Teams", ov["teams"])])
-
-st.subheader("Competitions")
-comps = run("competitions")
-comps["code"] = comps["code"].map(COMPETITION_LABELS)
-st.dataframe(comps.rename(columns={"code": "Competition", "name": "Full name",
-                                   "matches": "Matches", "first_match": "First match",
-                                   "last_match": "Last match"}),
-             hide_index=True, width="stretch")
-
-st.subheader("Top performers (current filters)")
 f = current_filters()
-left, right = st.columns(2)
-with left:
-    st.markdown("**Most runs**")
-    bat = run("batting_leaderboard", f, 100).head(10)
-    st.dataframe(bat[["name", "innings", "runs", "average", "strike_rate"]]
-                 .rename(columns={"name": "Player", "innings": "Inns", "runs": "Runs",
-                                  "average": "Avg", "strike_rate": "SR"}),
-                 hide_index=True, width="stretch")
-with right:
-    st.markdown("**Most wickets**")
-    bowl = run("bowling_leaderboard", f, 120).head(10)
-    st.dataframe(bowl[["name", "innings", "wickets", "economy", "average"]]
-                 .rename(columns={"name": "Player", "innings": "Inns", "wickets": "Wkts",
-                                  "economy": "Econ", "average": "Avg"}),
-                 hide_index=True, width="stretch")
 
-st.subheader("What you can explore")
+theme.hero(
+    "Every ball. Every innings. One record.",
+    "Ball-by-ball performance analytics for Indian T20 cricketers across the IPL, the "
+    "Syed Mushtaq Ali Trophy and India's T20 internationals.",
+    eyebrow="Cricket Performance Analytics",
+)
+
+theme.tiles([
+    ("Matches", fmt(ov["matches"])),
+    ("Deliveries", fmt(ov["deliveries"])),
+    ("Indian players", fmt(ov["indian_players"])),
+    ("Competitions", "3", "IPL · SMAT · T20I"),
+], hero_size=True)
+
+theme.section("Leaders", f"{', '.join(f.competitions)} · {f.year_from}–{f.year_to}")
+left, right = st.columns(2, gap="large")
+with left:
+    bat = run("batting_leaderboard", f, 100).head(10)
+    if not bat.empty:
+        hchart(hbar(bat, "runs", "name", title="Most runs", fmt_spec=",.0f", height=400),
+               key="home_runs")
+with right:
+    bowl = run("bowling_leaderboard", f, 120).head(10)
+    if not bowl.empty:
+        hchart(hbar(bowl, "wickets", "name", title="Most wickets", fmt_spec=",.0f", height=400),
+               key="home_wkts")
+
+theme.section("Coverage")
+comps = run("competitions")
+c1, c2 = st.columns([1, 1.4], gap="large")
+with c1:
+    fig = px.bar(comps, x="code", y="matches", title="Matches by competition", text_auto=",")
+    fig.update_traces(marker_color=[COMPETITION_COLORS[c] for c in comps["code"]],
+                      marker_line_width=0, textposition="outside", cliponaxis=False,
+                      textfont=dict(color=theme.INK),
+                      hovertemplate="%{x}<br><b>%{y:,} matches</b><extra></extra>")
+    fig.update_xaxes(title=None)
+    fig.update_yaxes(title=None)
+    fig.update_layout(template="cricket", height=300, showlegend=False)
+    chart(fig, key="home_comps")
+with c2:
+    table(comps, {"code": "Code", "name": "Competition", "matches": "Matches",
+                  "first_match": "First match", "last_match": "Last match"})
+
+theme.section("What you can explore")
 st.markdown(
     """
 | Page | Question it answers |
 |---|---|
-| **Batting analysis** | How many runs, how fast, how consistent, and how does the player get out? |
-| **Bowling analysis** | Wickets, economy, strike rate and how the bowler takes wickets |
-| **Player comparison** | How do two players compare across competitions and seasons? |
-| **Batter vs bowler** | Who dominates a specific match-up? |
-| **Match phases** | Who performs in the powerplay, middle overs and at the death? |
-| **Best batting position** | Where in the order does a batter perform best? |
+| **Batting** | How many runs, how fast, how consistently, and how a batter gets out |
+| **Bowling** | Wickets, economy and strike rate, and how a bowler takes wickets |
+| **Player comparison** | Two players side by side, with a machine-learning forecast of the next innings |
+| **Batter vs bowler** | Who wins a specific match-up |
+| **Match phases** | Who performs in the powerplay, the middle overs and at the death |
+| **Batting position** | Where in the order a batter performs best |
 """
 )
-st.caption(f"Filters apply to every page. Currently: {', '.join(f.competitions)} · "
-           f"{f.year_from}-{f.year_to} · {'Indian players only' if f.indian_only else 'all players'}. "
-           f"Database: {fmt(ov['deliveries'])} deliveries.")

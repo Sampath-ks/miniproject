@@ -1,12 +1,14 @@
 """Machine learning - model report: how the models were built and how accurate they are."""
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
-from src.dashboard.common import chart, get_models, models_missing_note, style_fig
+from src.dashboard import theme
+from src.dashboard.common import get_models, hbar, hchart, metric_row, models_missing_note
 
-st.title("Model report")
+theme.page_header("Model report",
+                  "How the next-innings models were built, and how accurate they are on "
+                  "seasons they never saw.", eyebrow="Machine learning")
 bundle = get_models()
 if bundle is None:
     models_missing_note()
@@ -15,6 +17,16 @@ if bundle is None:
 m = bundle.metrics
 split = m["split"]
 
+runs = m.get("batting_runs", {}).get("model", {})
+wk = m.get("bowling_wickets", {}).get("model", {})
+metric_row([("Trained on", f"up to {split['train_until']}"),
+            ("Tested on", f"{split['test_from']} onwards"),
+            ("Runs ranking", f"{runs.get('season', {}).get('spearman', float('nan')):.2f}",
+             "season rank correlation"),
+            ("Wickets ranking", f"{wk.get('season', {}).get('spearman', float('nan')):.2f}",
+             "season rank correlation")])
+
+theme.section("Method")
 st.markdown(
     f"""
 **What is predicted:** a player's *expected* output in their next innings: runs and
@@ -42,7 +54,7 @@ LABELS = {"model": "ML model (blend)", "baseline_league_avg": "League average",
           "baseline_last10": "Last-10-innings form"}
 
 
-def section(key: str, title: str, unit: str) -> None:
+def model_section(key: str, title: str, unit: str) -> None:
     block = m.get(key)
     if not block:
         return
@@ -56,23 +68,23 @@ def section(key: str, title: str, unit: str) -> None:
                      f"Season-average error ({unit})": v.get("season", {}).get("mae"),
                      "Season ranking correlation": v.get("season", {}).get("spearman")})
     df = pd.DataFrame(rows)
-    st.subheader(title)
+    theme.section(title)
+    plot = df.dropna(subset=["Season ranking correlation"]).sort_values(
+        "Season ranking correlation", ascending=False)
+    fig = hbar(plot, "Season ranking correlation", "Method",
+               title="Season ranking correlation (higher is better)", height=260,
+               highlight=LABELS["model"], fmt_spec=".2f")
+    fig.update_xaxes(range=[0, 1])
+    hchart(fig, key=f"ml_{key}")
     st.dataframe(df, hide_index=True, width="stretch")
-    plot = df.dropna(subset=["Season ranking correlation"])
-    fig = px.bar(plot, x="Season ranking correlation", y="Method", orientation="h",
-                 text_auto=".2f", title="Season ranking correlation (higher is better)")
-    fig.update_traces(marker_color=["#2563EB" if s.startswith("ML") else "#CBD5E1"
-                                    for s in plot["Method"]])
-    fig.update_layout(hovermode="closest", xaxis_range=[0, 1])
-    chart(style_fig(fig, 240))
 
 
-section("batting_runs", "Batting: runs per innings", "runs")
-section("batting_strike_rate", "Batting: strike rate", "SR")
-section("bowling_wickets", "Bowling: wickets per innings", "wkts")
-section("bowling_economy", "Bowling: economy", "runs/over")
+model_section("batting_runs", "Batting: runs per innings", "runs")
+model_section("batting_strike_rate", "Batting: strike rate", "SR")
+model_section("bowling_wickets", "Bowling: wickets per innings", "wkts")
+model_section("bowling_economy", "Bowling: economy", "runs/over")
 
-st.subheader("How to read this")
+theme.section("How to read this")
 st.markdown(
     """
 - **Per-innings error:** how far a single-innings prediction typically is from what happened.
@@ -88,7 +100,7 @@ st.markdown(
 
 pos = m.get("best_position")
 if pos:
-    st.subheader("Experiment: predicting the best batting position")
+    theme.section("Experiment: predicting the best batting position")
     st.markdown(
         f"""
 A second model learned which batting styles succeed at which positions and was tested on

@@ -11,6 +11,7 @@ import plotly.express as px
 import streamlit as st
 
 from src.analytics import queries
+from src.dashboard import theme
 from src.analytics.queries import Filters
 from src.config import config
 
@@ -18,9 +19,8 @@ DB_PATH: Path = config.processed_dir / "cricket.db"
 MODEL_PATH: Path = config.processed_dir / "models" / "performance.joblib"
 
 COMPETITION_LABELS = {"IPL": "IPL", "SMAT": "SMAT", "T20I": "India T20I"}
-COMPETITION_COLORS = {"IPL": "#2563EB", "SMAT": "#F59E0B", "T20I": "#059669", "All": "#475569"}
-PHASE_COLORS = {"powerplay": "#0EA5E9", "middle": "#8B5CF6", "death": "#EF4444"}
-ACCENT = "#2563EB"
+COMPETITION_COLORS = theme.COMPETITION
+PHASE_COLORS = theme.PHASE
 
 
 @st.cache_resource
@@ -80,7 +80,8 @@ def sidebar_filters() -> Filters:
     """Render the global filters in the sidebar and return them."""
     lo, hi = run("year_bounds")
     with st.sidebar:
-        st.markdown("### Filters")
+        st.markdown('<div class="pg-eyebrow" style="margin-top:.6rem">Filters</div>',
+                    unsafe_allow_html=True)
         comps = st.multiselect(
             "Competitions", options=list(COMPETITION_LABELS),
             default=list(COMPETITION_LABELS), format_func=COMPETITION_LABELS.get,
@@ -89,7 +90,8 @@ def sidebar_filters() -> Filters:
         years = st.slider("Seasons (year)", lo, hi, (lo, hi), key="flt_years")
         indian = st.toggle("Indian players only", value=True, key="flt_indian",
                            help="Players who played SMAT or represented India in a T20I.")
-        st.caption("Data: Cricsheet ball-by-ball. Afghanistan matches are not in the source.")
+        st.caption("Ball-by-ball data from Cricsheet. Matches involving Afghanistan are not "
+                   "in the source.")
     f = Filters(competitions=tuple(comps) or tuple(COMPETITION_LABELS),
                 year_from=years[0], year_to=years[1], indian_only=indian)
     st.session_state["filters"] = f
@@ -137,31 +139,92 @@ def fmt(value, digits: int = 2, dash: str = "-") -> str:
     return f"{value:,}"
 
 
-def metric_row(items: list[tuple[str, object]]) -> None:
-    cols = st.columns(len(items))
-    for col, (label, value) in zip(cols, items):
-        col.metric(label, value if isinstance(value, str) else fmt(value))
+def metric_row(items: list[tuple]) -> None:
+    """Stat tiles. Items are (label, value) or (label, value, note)."""
+    theme.tiles([(i[0], i[1] if isinstance(i[1], str) else fmt(i[1]), *i[2:]) for i in items])
 
 
-def style_fig(fig, height: int = 360):
-    fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=40, b=10),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, title=None),
-        font=dict(size=13), hovermode="x unified",
-    )
-    fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridcolor="rgba(148,163,184,0.25)")
+def style_fig(fig, height: int = 340, hover: str = "closest", legend: bool = True):
+    fig.update_layout(template="cricket", height=height, hovermode=hover, showlegend=legend)
     return fig
 
 
 def bar(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: str = "",
-        color_map: Optional[dict] = None, height: int = 360, **kw):
-    fig = px.bar(df, x=x, y=y, color=color, title=title,
-                 color_discrete_map=color_map or {}, text_auto=True, **kw)
+        color_map: Optional[dict] = None, height: int = 320, labels: bool = True,
+        y_title: Optional[str] = None, **kw):
+    """Vertical bars: one colour for a single series, entity colours otherwise."""
+    fig = px.bar(df, x=x, y=y, color=color, title=title, color_discrete_map=color_map or {},
+                 text_auto=".3~f" if labels else False, **kw)
     if color is None:
-        fig.update_traces(marker_color=ACCENT)
-    fig.update_traces(textposition="outside", cliponaxis=False)
+        fig.update_traces(marker_color=theme.SERIES[0])
+    fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
+                      textfont=dict(color=theme.INK, size=12),
+                      hovertemplate=f"%{{x}}<br><b>%{{y:,.2f}}</b><extra></extra>")
+    fig.update_xaxes(title=None, type="category")
+    fig.update_yaxes(title=y_title)
+    return style_fig(fig, height, legend=color is not None and color != x)
+
+
+def hbar(df: pd.DataFrame, x: str, y: str, title: str = "", height: int = 420,
+         highlight: Optional[str] = None, fmt_spec: str = ".1f"):
+    """Ranked horizontal bars (single series). ``highlight`` = y value to emphasise."""
+    colors = [theme.SERIES[0] if (highlight is None or v == highlight) else theme.MUTED_MARK
+              for v in df[y]]
+    fig = px.bar(df, x=x, y=y, orientation="h", title=title, text_auto=fmt_spec)
+    fig.update_traces(marker_color=colors, marker_line_width=0, textposition="outside",
+                      cliponaxis=False, textfont=dict(color=theme.INK, size=12),
+                      hovertemplate=f"%{{y}}<br><b>%{{x:{fmt_spec}}}</b><extra></extra>")
+    fig.update_xaxes(title=None, showgrid=True, gridcolor=theme.GRID)
+    fig.update_yaxes(title=None, gridcolor="rgba(0,0,0,0)", autorange="reversed")
+    return style_fig(fig, height, legend=False)
+
+
+def line(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: str = "",
+         color_map: Optional[dict] = None, height: int = 320, y_title: Optional[str] = None,
+         y_fmt: str = ",.1f"):
+    fig = px.line(df, x=x, y=y, color=color, title=title, markers=True,
+                  color_discrete_map=color_map or {})
+    fig.update_traces(line=dict(width=2.2, shape="spline", smoothing=0.6),
+                      marker=dict(size=8, line=dict(width=2, color=theme.SURFACE)),
+                      hovertemplate=f"%{{x}}<br><b>%{{y:{y_fmt}}}</b><extra>%{{fullData.name}}</extra>")
+    if color is None:
+        fig.update_traces(line_color=theme.SERIES[0], marker_color=theme.SERIES[0])
+    fig.update_xaxes(title=None, dtick=1 if df[x].dtype.kind in "iu" else None)
+    fig.update_yaxes(title=y_title)
+    return style_fig(fig, height, hover="x unified" if color else "closest",
+                     legend=color is not None)
+
+
+def donut(df: pd.DataFrame, names: str, values: str, title: str = "", height: int = 330,
+          max_slices: int = 5, color_map: Optional[dict] = None):
+    """Part-to-whole donut, largest first; the tail folds into 'Other'."""
+    d = df.sort_values(values, ascending=False)
+    if len(d) > max_slices:
+        head, tail = d.iloc[:max_slices - 1], d.iloc[max_slices - 1:]
+        d = pd.concat([head, pd.DataFrame({names: ["other"], values: [tail[values].sum()]})])
+    colors = ([color_map.get(n, theme.MUTED_MARK) for n in d[names]] if color_map else
+              [theme.SERIES[i] if n != "other" else theme.MUTED_MARK
+               for i, n in enumerate(d[names])])
+    fig = px.pie(d, names=names, values=values, hole=0.62, title=title)
+    fig.update_traces(marker=dict(colors=colors, line=dict(color=theme.SURFACE, width=2)),
+                      sort=False, direction="clockwise", rotation=90,
+                      textinfo="percent", textfont=dict(color="#FFFFFF", size=12),
+                      insidetextorientation="horizontal",
+                      hovertemplate="%{label}<br><b>%{value}</b> (%{percent})<extra></extra>")
+    fig.update_layout(legend=dict(orientation="v", y=0.5, yanchor="middle", x=1.02))
     return style_fig(fig, height)
+
+
+def scatter(df: pd.DataFrame, x: str, y: str, size: str, hover_name: str, title: str = "",
+            height: int = 440, x_title: str = "", y_title: str = "", text: Optional[str] = None):
+    fig = px.scatter(df, x=x, y=y, size=size, hover_name=hover_name, title=title, text=text,
+                     size_max=34)
+    fig.update_traces(marker=dict(color=theme.SERIES[0], opacity=0.55,
+                                  line=dict(width=1.5, color=theme.SURFACE)),
+                      textfont=dict(color=theme.INK, size=11))
+    fig.update_xaxes(title=x_title, showgrid=True, gridcolor=theme.GRID)
+    fig.update_yaxes(title=y_title)
+    return style_fig(fig, height, legend=False)
 
 
 def table(df: pd.DataFrame, columns: dict, height: Optional[int] = None) -> None:
@@ -171,8 +234,16 @@ def table(df: pd.DataFrame, columns: dict, height: Optional[int] = None) -> None
     st.dataframe(df[cols].rename(columns=columns), hide_index=True, width="stretch", **kwargs)
 
 
-def chart(fig) -> None:
-    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+def chart(fig, key: Optional[str] = None) -> None:
+    """Render a Plotly figure. A stable ``key`` lets Plotly animate between states
+    (e.g. when the player changes) instead of redrawing from scratch."""
+    st.plotly_chart(fig, width="stretch", config=theme.PLOTLY_CONFIG, key=key)
+
+
+def hchart(fig, key: str) -> None:
+    """Horizontal bar chart: wrapped so its bars grow from the left."""
+    with st.container(key=f"hbar_{key}"):
+        chart(fig, key=key)
 
 
 def empty_note(what: str = "data") -> None:

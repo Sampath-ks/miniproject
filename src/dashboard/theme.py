@@ -60,7 +60,7 @@ _template.layout = go.Layout(
     bargap=0.38,
     bargroupgap=0.12,
     # animate between states when a filter or player changes
-    transition=dict(duration=550, easing="cubic-in-out"),
+    transition=dict(duration=420, easing="cubic-out"),
 )
 pio.templates["cricket"] = _template
 pio.templates.default = "cricket"
@@ -122,10 +122,9 @@ h1 {{ font-weight: 750 !important; }}
           grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }}
 .tile {{ background: linear-gradient(180deg, {SURFACE_2}, {SURFACE}); border: 1px solid {BORDER};
          border-radius: 14px; padding: 18px 20px 16px; position: relative; overflow: hidden;
-         transition: transform .25s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .25s;
+         transition: transform .2s cubic-bezier(.2,.7,.2,1), border-color .2s;
          animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }}
-.tile:hover {{ transform: translateY(-3px); border-color: rgba(212,175,106,0.35);
-               box-shadow: 0 14px 34px -18px rgba(0,0,0,.8); }}
+.tile:hover {{ transform: translateY(-2px); border-color: rgba(212,175,106,0.35); }}
 .tile .lbl {{ font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
               color: {INK_3}; }}
 .tile .val {{ font-size: 1.85rem; font-weight: 700; color: {INK}; letter-spacing: -0.02em;
@@ -177,48 +176,18 @@ h1 {{ font-weight: 750 !important; }}
 .side-brand small {{ display: block; font-weight: 500; letter-spacing: .12em; font-size: .66rem;
                      text-transform: uppercase; color: {INK_3}; margin-top: .25rem; }}
 
-/* ---------- charts: container ---------- */
+/* ---------- charts ----------
+   One cheap, compositor-only reveal per chart when it first mounts. Data changes
+   are animated by Plotly itself (layout.transition), which tweens bars, lines and
+   points from their old values to the new ones instead of redrawing from zero. */
 [data-testid="stPlotlyChart"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px;
-                                 padding: 6px 10px 2px; transition: border-color .3s, box-shadow .3s;
-                                 animation: fade .5s ease both; }}
-[data-testid="stPlotlyChart"]:hover {{ border-color: rgba(255,255,255,0.13);
-                                       box-shadow: 0 18px 40px -24px rgba(0,0,0,.9); }}
+                                 padding: 6px 10px 2px; transition: border-color .2s;
+                                 animation: reveal .5s cubic-bezier(.2,.7,.2,1) both; }}
+[data-testid="stPlotlyChart"]:hover {{ border-color: rgba(255,255,255,0.12); }}
 
-/* ---------- charts: entrance animations on the SVG marks ---------- */
-.js-plotly-plot .barlayer .point path {{
-  transform-box: fill-box; transform-origin: 50% 100%;
-  animation: bar-grow .8s cubic-bezier(.2,.75,.15,1) both;
-}}
-.js-plotly-plot .barlayer .trace:nth-child(2) .point path {{ animation-delay: .08s; }}
-.js-plotly-plot .barlayer .trace:nth-child(3) .point path {{ animation-delay: .16s; }}
-.js-plotly-plot .barlayer .bars .point:nth-child(2) path {{ animation-delay: .04s; }}
-.js-plotly-plot .barlayer .bars .point:nth-child(3) path {{ animation-delay: .08s; }}
-.js-plotly-plot .barlayer .bars .point:nth-child(4) path {{ animation-delay: .12s; }}
-.js-plotly-plot .barlayer .bars .point:nth-child(5) path {{ animation-delay: .16s; }}
-.js-plotly-plot .barlayer .bars .point:nth-child(n+6) path {{ animation-delay: .2s; }}
-.js-plotly-plot .barlayer .point path:hover {{ filter: brightness(1.18); }}
-.js-plotly-plot .barlayer .point path {{ transition: filter .18s ease; }}
-/* horizontal bars (charts wrapped in st.container(key="hbar...")) grow from the left */
-[class*="st-key-hbar"] .js-plotly-plot .barlayer .point path {{ transform-origin: 0% 50%;
-                                                               animation-name: bar-grow-x; }}
-
-.js-plotly-plot .pielayer .slice path.surface {{
-  transform-box: view-box; animation: slice-in .9s cubic-bezier(.2,.75,.15,1) both;
-  transition: filter .18s ease;
-}}
-.js-plotly-plot .pielayer .slice:hover path.surface {{ filter: brightness(1.2); }}
-.js-plotly-plot .pielayer .slice:nth-child(2) path.surface {{ animation-delay: .06s; }}
-.js-plotly-plot .pielayer .slice:nth-child(3) path.surface {{ animation-delay: .12s; }}
-.js-plotly-plot .pielayer .slice:nth-child(4) path.surface {{ animation-delay: .18s; }}
-.js-plotly-plot .pielayer .slice:nth-child(n+5) path.surface {{ animation-delay: .24s; }}
-
-.js-plotly-plot .scatterlayer .js-line {{
-  stroke-dasharray: 2600; stroke-dashoffset: 2600;
-  animation: draw 1.4s cubic-bezier(.4,.1,.2,1) forwards;
-}}
-.js-plotly-plot .scatterlayer .points path {{ animation: pop .5s .55s cubic-bezier(.2,.75,.15,1) both;
-                                              transform-box: fill-box; transform-origin: center; }}
-.js-plotly-plot .scatterlayer .points path:hover {{ filter: brightness(1.25); }}
+/* Streamlit dims the page while a rerun is in flight; that flash reads as lag */
+[data-stale="true"] {{ opacity: 1 !important; transition: none !important; }}
+[data-testid="stStatusWidget"] {{ visibility: hidden; }}
 
 /* ---------- headline number ---------- */
 .bignum {{ text-align: center; padding: 2.2rem 1rem 1.6rem; background:
@@ -262,16 +231,10 @@ h1 {{ font-weight: 750 !important; }}
 @keyframes rise   {{ from {{ opacity: 0; transform: translateY(14px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes fade   {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
 @keyframes grow-x {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
-@keyframes bar-grow   {{ from {{ transform: scaleY(0); }} to {{ transform: scaleY(1); }} }}
-@keyframes bar-grow-x {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
-@keyframes slice-in {{ from {{ opacity: 0; transform: scale(.86) rotate(-8deg); }}
-                      to   {{ opacity: 1; transform: none; }} }}
-@keyframes draw   {{ to {{ stroke-dashoffset: 0; }} }}
-@keyframes pop    {{ from {{ opacity: 0; transform: scale(.2); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes reveal {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: none; }} }}
 
 @media (prefers-reduced-motion: reduce) {{
   *, *::before, *::after {{ animation: none !important; transition: none !important; }}
-  .js-plotly-plot .scatterlayer .js-line {{ stroke-dasharray: none; stroke-dashoffset: 0; }}
 }}
 </style>
 """

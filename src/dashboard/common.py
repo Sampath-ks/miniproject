@@ -241,7 +241,7 @@ def chart(fig, key: Optional[str] = None) -> None:
 
 
 def hchart(fig, key: str) -> None:
-    """Horizontal bar chart: wrapped so its bars grow from the left."""
+    """Horizontal bar chart in its own keyed container (stable identity across reruns)."""
     with st.container(key=f"hbar_{key}"):
         chart(fig, key=key)
 

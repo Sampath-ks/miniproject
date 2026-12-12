@@ -4,7 +4,10 @@
 
 streamlit==1.65.0
 pandas==2.3.3
-numpy==2.2.6
+# numpy 2.2 has no Python 3.14 wheel (it compiles from source and stalls the
+# Streamlit Cloud build); numpy 2.3 dropped Python 3.10. Pick per interpreter.
+numpy==2.2.6; python_version < "3.11"
+numpy==2.3.4; python_version >= "3.11"
 plotly==7.2.0
 scikit-learn==1.7.2
 

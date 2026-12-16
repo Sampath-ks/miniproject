@@ -7,12 +7,60 @@ Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Audit: [PROJECT_AUDIT.md
 |---|---|
 | 0. Audit and plan | Done, approved |
 | 1. Data correctness and provenance | Done, approved |
-| 2. ML evaluation rebuild | Done, awaiting review |
-| 3. Design system | Not started |
+| 2. ML evaluation rebuild | Done, approved |
+| 3. Design system | Done, awaiting review |
 | 4. Page redesign and chart fixes | Not started |
 | 5. Features (profiles, explorer, form, heatmaps, CSV) | Not started |
 | 6. Performance, CI, refresh script | Not started |
 | 7. Tests and documentation | Not started |
+
+## Phase 3: design system (17 December 2026)
+
+Direction: broadcast graphics combined with a quiet data terminal. Dark canvas, one muted sporting-green
+accent, the IPL / SMAT / T20I colours unchanged. Taste Skill principles were applied (one system,
+spacing scale, sentence-case labels, contrast floors, no scroll fades); its marketing-site gate
+was not run, because its rules (photographs, hero entrance, dealt moments) conflict with the brief.
+
+### Done
+
+- Tokens in `src/dashboard/theme.py`: canvas `#0C1016`, surface `#151B24`, raised `#1C2430`,
+  border `#29323E`, ink `#E8EDF4` / `#AEB8C5` / `#8B97A7`, accent `#A8C686`, status warning and
+  error, spacing 4-64, radius 4/6/8.
+- Type: Inter for UI and reading text, Barlow Condensed (OFL) for the hero and headline figures,
+  JetBrains Mono for the scorecard values. Tabular numerals only inside stat components.
+- `.streamlit/config.toml` rewritten to the same tokens (fonts, radius, dataframe colours, sidebar
+  colours, minimal toolbar, so the Deploy button is hidden).
+- Components: page header with kicker, left-aligned hero, ruled stat strip (replaces boxed tiles),
+  section header with rule, callout, `state()` for empty / warning / error / coverage notes with a
+  text tag (not colour alone), `identity()`, `chart_note()`, `forecast()` with range bar, and the
+  scorecard (`versus`), which now declares no leader when two values are within 2% (audit B10).
+- Brand: `assets/wordmark.svg` (stumps and bail mark plus the name as outlined paths), shown with
+  `st.logo` above the page navigation (B11). Generator: `scripts/build_wordmark.py` (dev only).
+- Motion: every entrance animation and keyframe removed. The only motion left is Plotly's 280 ms
+  data transition and hover colour changes.
+- The CSS now uses only two Streamlit selectors (was many). The rule that hid the "running"
+  indicator is gone (B9), and pages no longer grey out during a rerun.
+- `app.py`: `initial_sidebar_state="auto"`, so the sidebar collapses on phones (B7).
+- `common.py`: empty and missing-model notes use `state()`; marker rings use the canvas colour.
+
+### Verification
+
+- `tests/test_theme.py` (41 tests): WCAG contrast for every text colour on every surface (worst case
+  on raised: ink 13.3, ink-2 7.8, ink-3 5.3, accent 8.3), config.toml matches the tokens, no
+  keyframes, no uppercase, at most 3 Streamlit selectors, scorecard leader threshold, forecast range
+  shown only when calibrated, and the wordmark has no `<text>` element.
+- Full suite: 111 passed. AppTest: all 9 pages plus the bowler and role variants run with 0 failures.
+- Competition palette checked with the dataviz validator on the dark surface: passes.
+- Screenshots before and after at 1440, 820 and 390 px (home, batting, compare, phases).
+- No horizontal overflow at 390 or 320 px on any of the 9 pages.
+
+### Left for Phase 4 (seen in the screenshots)
+
+- Chart value labels clipped at the right end (e.g. the top bar in "Most runs").
+- Legend titles ("player") overlapping chart titles; years rotated on the runs-per-year axis.
+- Donut label placement; spline lines to become linear.
+- Pages to adopt `forecast`, `identity`, `chart_note` and `state`; the compare caption says
+  "brighter value leads", which is still correct but will be reworded alongside the new scorecard.
 
 ## Phase 2: ML evaluation rebuild (16 December 2026)
 

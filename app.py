@@ -19,8 +19,9 @@ from src.dashboard import theme  # noqa: E402
 from src.dashboard.bootstrap import ensure_artifacts  # noqa: E402
 from src.dashboard.common import db_ready, sidebar_filters  # noqa: E402
 
+# "auto": sidebar open on desktop, closed on phones so it never covers the page
 st.set_page_config(page_title="Cricket Performance Analytics", layout="wide",
-                   initial_sidebar_state="expanded")
+                   initial_sidebar_state="auto")
 theme.inject_css()
 
 

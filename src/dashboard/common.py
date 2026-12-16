@@ -53,7 +53,7 @@ def get_models():
 
 
 def models_missing_note() -> None:
-    st.info("Prediction models are not trained yet. Run:")
+    theme.state("warning", "Prediction models are not trained yet. Run:")
     st.code("python scripts/train_models.py", language="powershell")
 
 
@@ -80,8 +80,7 @@ def sidebar_filters() -> Filters:
     """Render the global filters in the sidebar and return them."""
     lo, hi = run("year_bounds")
     with st.sidebar:
-        st.markdown('<div class="pg-eyebrow" style="margin-top:.6rem">Filters</div>',
-                    unsafe_allow_html=True)
+        st.markdown('<div class="kicker">Filters</div>', unsafe_allow_html=True)
         comps = st.multiselect(
             "Competitions", options=list(COMPETITION_LABELS),
             default=list(COMPETITION_LABELS), format_func=COMPETITION_LABELS.get,
@@ -188,7 +187,7 @@ def line(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: s
     fig = px.line(df, x=x, y=y, color=color, title=title, markers=True,
                   color_discrete_map=color_map or {})
     fig.update_traces(line=dict(width=2.2, shape="spline", smoothing=0.6),
-                      marker=dict(size=8, line=dict(width=2, color=theme.SURFACE)),
+                      marker=dict(size=8, line=dict(width=2, color=theme.RING)),
                       hovertemplate=f"%{{x}}<br><b>%{{y:{y_fmt}}}</b><extra>%{{fullData.name}}</extra>")
     if color is None:
         fig.update_traces(line_color=theme.SERIES[0], marker_color=theme.SERIES[0])
@@ -209,7 +208,7 @@ def donut(df: pd.DataFrame, names: str, values: str, title: str = "", height: in
               [theme.SERIES[i] if n != "other" else theme.MUTED_MARK
                for i, n in enumerate(d[names])])
     fig = px.pie(d, names=names, values=values, hole=0.62, title=title)
-    fig.update_traces(marker=dict(colors=colors, line=dict(color=theme.SURFACE, width=2)),
+    fig.update_traces(marker=dict(colors=colors, line=dict(color=theme.RING, width=2)),
                       sort=False, direction="clockwise", rotation=90,
                       textinfo="percent", textfont=dict(color="#FFFFFF", size=12),
                       insidetextorientation="horizontal",
@@ -223,7 +222,7 @@ def scatter(df: pd.DataFrame, x: str, y: str, size: str, hover_name: str, title:
     fig = px.scatter(df, x=x, y=y, size=size, hover_name=hover_name, title=title, text=text,
                      size_max=34)
     fig.update_traces(marker=dict(color=theme.SERIES[0], opacity=0.55,
-                                  line=dict(width=1.5, color=theme.SURFACE)),
+                                  line=dict(width=1.5, color=theme.RING)),
                       textfont=dict(color=theme.INK, size=11))
     fig.update_xaxes(title=x_title, showgrid=True, gridcolor=theme.GRID)
     fig.update_yaxes(title=y_title)
@@ -250,4 +249,4 @@ def hchart(fig, key: str) -> None:
 
 
 def empty_note(what: str = "data") -> None:
-    st.info(f"No {what} for the selected filters.")
+    theme.state("empty", f"No {what} for the selected filters.")

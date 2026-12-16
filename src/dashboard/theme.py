@@ -1,41 +1,68 @@
-"""Visual system: palette tokens, Plotly template, page CSS and layout components.
+"""Design system: tokens, Plotly template, the one CSS block and the components.
 
-Data colours come from a palette validated for colour-vision deficiency against
-the chart surface (#12151C): the first three categorical slots pass the strict
-all-pairs check, so competitions and compared players are always safe to tell
-apart. Gold is the interface accent only and never encodes data.
+Direction: broadcast graphics over a quiet data terminal. Neutral, flat
+grounds; structure from rules and spacing rather than boxes; a condensed face
+for headline figures and names, a mono face for numbers in rows; one muted
+green accent for the interface (never for data).
+
+Rules every page follows (enforced here, so pages never write their own CSS):
+- Text colours: INK for reading, INK_2 for secondary text, INK_3 for labels
+  only. All three pass WCAG AA on every ground (tests/test_theme.py).
+- Spacing comes from SPACE (4 px steps); radii from RADIUS ("sharp" scale).
+- Labels are sentence case, 13 px, weight 500: no tracked capitals.
+- No entrance animations: a dashboard is rerun constantly, and content that
+  animates in on every rerun reads as lag. Plotly tweens data changes (under
+  300 ms); nothing else moves.
+- Data colours come from SERIES, validated for colour-vision deficiency
+  against SURFACE. The accent never encodes data.
 """
 
 from __future__ import annotations
 
 import html
+from typing import Optional
 
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
 # ---------------------------------------------------------------------------
-# tokens
+# tokens (keep .streamlit/config.toml in step)
 # ---------------------------------------------------------------------------
-PAGE = "#0B0D12"
-SURFACE = "#12151C"
-SURFACE_2 = "#161A22"
-BORDER = "rgba(255,255,255,0.07)"
-INK = "#ECEEF2"
-INK_2 = "#9BA3AF"
-INK_3 = "#6B7280"
-GRID = "#21252E"
-BASELINE = "#3A3F4A"
-GOLD = "#D4AF6A"
-MUTED_MARK = "#3A4150"          # de-emphasised bars in highlight charts
+CANVAS = "#0C1016"
+SURFACE = "#151B24"
+RAISED = "#1C2430"
+SIDEBAR = "#10151D"
+BORDER = "#29323E"
+HAIRLINE = "#1F2731"
+INK = "#E8EDF4"          # 13.3:1 on RAISED (worst ground)
+INK_2 = "#AEB8C5"        # 7.8:1
+INK_3 = "#8B97A7"        # 5.3:1 - labels only
+ACCENT = "#A8C686"
+GRID = HAIRLINE
+BASELINE = "#3A4553"
+MUTED_MARK = "#3A4553"   # de-emphasised marks in highlight charts
+RING = CANVAS            # ring around markers: the ground charts sit on
 
+# validated: lightness band, chroma, CVD separation, contrast >= 3:1 on SURFACE
 SERIES = ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#9887EF"]
 COMPETITION = {"IPL": SERIES[0], "SMAT": SERIES[1], "T20I": SERIES[2], "All": "#8A93A3"}
 PLAYER_A, PLAYER_B = SERIES[0], SERIES[1]
-# phases are ordered -> one-hue ordinal ramp (validated with --ordinal)
+# phases are ordered -> one-hue ordinal ramp
 PHASE = {"powerplay": "#9DC8F7", "middle": "#338CED", "death": "#1B64BE"}
 
+# status colours are reserved for states; they always come with a text label
+STATUS = {"warning": "#D9A441", "error": "#E5675A", "info": INK_3}
+
+SPACE = {1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64}
+RADIUS = {"sm": 4, "md": 6, "lg": 8}
+
 FONT = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+FONT_DISPLAY = "'Barlow Condensed', 'Arial Narrow', Inter, sans-serif"
+FONT_MONO = "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace"
+
+# a forecast's range is shown only when it has been calibrated (see intervals.py)
+DIFF_THRESHOLD = 0.02    # scorecard: differences under 2% are not called a lead
 
 # ---------------------------------------------------------------------------
 # Plotly template
@@ -55,186 +82,155 @@ _template.layout = go.Layout(
                tickfont=dict(color=INK_2), title=dict(font=dict(color=INK_3, size=12))),
     legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0, xanchor="left",
                 font=dict(color=INK_2, size=12), title=None, bgcolor="rgba(0,0,0,0)"),
-    hoverlabel=dict(bgcolor=SURFACE_2, bordercolor="#2C3240",
+    hoverlabel=dict(bgcolor=RAISED, bordercolor=BORDER,
                     font=dict(family=FONT, color=INK, size=13)),
     bargap=0.38,
     bargroupgap=0.12,
-    # animate between states when a filter or player changes
-    transition=dict(duration=420, easing="cubic-out"),
+    # tween data changes (filter or player switch); under 300 ms, ease-out
+    transition=dict(duration=280, easing="cubic-out"),
 )
 pio.templates["cricket"] = _template
 pio.templates.default = "cricket"
 
 PLOTLY_CONFIG = {"displayModeBar": False, "scrollZoom": False}
 
-
 # ---------------------------------------------------------------------------
-# page CSS
+# CSS: one block. Our own components use our own classes. The few Streamlit
+# selectors are listed in "Streamlit hooks" and are the only ones allowed.
 # ---------------------------------------------------------------------------
 _CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
-html, body, [class*="css"], .stApp, .stMarkdown, button, input, textarea, select {{
-  font-family: {FONT} !important;
-  font-feature-settings: "tnum" 1, "cv11" 1;
-}}
-.stApp {{
-  background:
-    radial-gradient(1200px 600px at 50% -200px, rgba(51,140,237,0.08), transparent 70%),
-    {PAGE};
-}}
-.block-container {{ padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1320px; }}
-header[data-testid="stHeader"] {{ background: transparent; }}
+/* ---------- Streamlit hooks (the only Streamlit selectors) ---------- */
+/* 1. content width and equal side margins */
+[data-testid="stMainBlockContainer"] {{ max-width: 1280px; padding-top: {SPACE[6]}px;
+                                        padding-bottom: {SPACE[8]}px; }}
+/* 2. Streamlit greys the page while a rerun is in flight; that flash reads as
+      lag. The running indicator (top right) still shows that work is happening. */
+[data-stale="true"] {{ opacity: 1 !important; transition: none !important; }}
 
-/* ---------- typography ---------- */
-h1, h2, h3, h4 {{ letter-spacing: -0.02em; color: {INK}; }}
-h1 {{ font-weight: 750 !important; }}
-.stMarkdown p, .stCaption, [data-testid="stCaptionContainer"] {{ color: {INK_2}; }}
-[data-testid="stCaptionContainer"] p {{ font-size: 0.84rem; line-height: 1.55; }}
+/* Our headings are real h1/h2 elements; Streamlit's markdown styles h1/h2 by
+   element, so our classes are doubled to win on specificity, not !important. */
 
 /* ---------- page header ---------- */
-.pg-head {{ margin: 0.2rem 0 1.6rem; animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }}
-.pg-eyebrow {{ font-size: .74rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
-              color: {GOLD}; margin-bottom: .55rem; }}
-.pg-title {{ font-size: 2.4rem; font-weight: 760; letter-spacing: -0.03em; color: {INK};
-            line-height: 1.08; margin: 0; }}
-.pg-sub {{ color: {INK_2}; font-size: 1.02rem; margin-top: .6rem; max-width: 760px; line-height: 1.6; }}
+.pg-head {{ margin: 0 0 {SPACE[6]}px; max-width: 760px; }}
+.kicker {{ font-size: 13px; font-weight: 500; color: {INK_3}; margin: 0 0 {SPACE[2]}px; }}
+.kicker::before {{ content: ""; display: inline-block; width: 12px; height: 2px; background: {ACCENT};
+                  vertical-align: middle; margin: -2px {SPACE[2]}px 0 0; }}
+.pg-title.pg-title {{ font-size: 40px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.1;
+            color: {INK}; margin: 0; padding: 0; }}
+.pg-sub {{ color: {INK_2}; font-size: 16px; line-height: 1.6; margin: {SPACE[3]}px 0 0; }}
 
-/* ---------- hero ---------- */
-.hero {{ text-align: center; padding: 4.2rem 1rem 3rem; position: relative; }}
-.hero .pg-eyebrow {{ animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }}
-.hero h1.hero-title {{
-  font-size: clamp(2.8rem, 6.2vw, 5.4rem); font-weight: 800; line-height: 1.02;
-  letter-spacing: -0.045em; margin: 0 auto; max-width: 1050px;
-  background: linear-gradient(180deg, #FFFFFF 0%, #C9CED8 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: rise .8s .05s cubic-bezier(.2,.7,.2,1) both;
-}}
-.hero .hero-sub {{ color: {INK_2}; font-size: clamp(1rem, 1.5vw, 1.2rem); max-width: 720px;
-                   margin: 1.4rem auto 0; line-height: 1.65;
-                   animation: rise .8s .15s cubic-bezier(.2,.7,.2,1) both; }}
-.hero-rule {{ width: 64px; height: 2px; background: {GOLD}; margin: 2.2rem auto 0; border-radius: 2px;
-              animation: grow-x .9s .35s cubic-bezier(.2,.7,.2,1) both; transform-origin: center; }}
+/* ---------- hero (home only) ---------- */
+.hero {{ padding: {SPACE[7]}px 0 {SPACE[6]}px; border-bottom: 1px solid {BORDER};
+         margin-bottom: {SPACE[6]}px; }}
+.hero-title.hero-title {{ font-family: {FONT_DISPLAY}; font-weight: 600; text-transform: none;
+               font-size: clamp(44px, 6vw, 72px); line-height: 1.05; letter-spacing: -0.01em;
+               color: {INK}; margin: 0; padding: 0; max-width: 16ch; }}
+.hero-sub.hero-sub {{ color: {INK_2}; font-size: 18px; line-height: 1.6; max-width: 62ch;
+             margin: {SPACE[5]}px 0 0; }}
 
-/* ---------- stat tiles ---------- */
-.tiles {{ display: grid; gap: 14px; margin: .4rem 0 1.4rem;
-          grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }}
-.tile {{ background: linear-gradient(180deg, {SURFACE_2}, {SURFACE}); border: 1px solid {BORDER};
-         border-radius: 14px; padding: 18px 20px 16px; position: relative; overflow: hidden;
-         transition: transform .2s cubic-bezier(.2,.7,.2,1), border-color .2s;
-         animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }}
-.tile:hover {{ transform: translateY(-2px); border-color: rgba(212,175,106,0.35); }}
-.tile .lbl {{ font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
-              color: {INK_3}; }}
-.tile .val {{ font-size: 1.85rem; font-weight: 700; color: {INK}; letter-spacing: -0.02em;
-              margin-top: .35rem; line-height: 1.1; }}
-.tile .note {{ font-size: .78rem; color: {INK_2}; margin-top: .3rem; }}
-.tiles .tile:nth-child(2) {{ animation-delay: .05s; }} .tiles .tile:nth-child(3) {{ animation-delay: .1s; }}
-.tiles .tile:nth-child(4) {{ animation-delay: .15s; }} .tiles .tile:nth-child(5) {{ animation-delay: .2s; }}
-.tiles .tile:nth-child(6) {{ animation-delay: .25s; }}
-.tiles.hero-tiles .val {{ font-size: 2.3rem; }}
+/* ---------- stat strip: one ruled row, no boxes ---------- */
+.strip {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+          border-top: 1px solid {BORDER}; border-bottom: 1px solid {BORDER};
+          margin: 0 0 {SPACE[6]}px; }}
+.strip .cell {{ padding: {SPACE[4]}px {SPACE[5]}px {SPACE[4]}px 0; }}
+.strip .cell + .cell {{ border-left: 1px solid {HAIRLINE}; padding-left: {SPACE[5]}px; }}
+.strip .lbl {{ font-size: 13px; font-weight: 500; color: {INK_3}; }}
+.strip, .vs, .fc, .bignum {{ font-variant-numeric: tabular-nums; }}
+.strip .val {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 36px; line-height: 1.1;
+               color: {INK}; margin-top: {SPACE[1]}px; letter-spacing: 0; }}
+.strip .note {{ font-size: 13px; color: {INK_3}; margin-top: 2px; }}
+.strip.big .val {{ font-size: 44px; }}
 
 /* ---------- section header ---------- */
-.sec {{ display: flex; align-items: baseline; gap: 14px; margin: 2.2rem 0 .8rem;
-        padding-bottom: .55rem; border-bottom: 1px solid {BORDER}; }}
-.sec h3 {{ font-size: 1.12rem; font-weight: 650; margin: 0; color: {INK}; letter-spacing: -0.01em; }}
-.sec span {{ color: {INK_3}; font-size: .84rem; }}
+.sec {{ display: flex; flex-wrap: wrap; align-items: baseline; column-gap: {SPACE[4]}px;
+        row-gap: {SPACE[1]}px; margin: {SPACE[7]}px 0 {SPACE[4]}px; padding-top: {SPACE[3]}px;
+        border-top: 1px solid {BORDER}; }}
+.sec-title.sec-title {{ font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: {INK};
+              margin: 0; padding: 0; line-height: 1.3; }}
+.sec-note {{ font-size: 14px; color: {INK_3}; }}
 
-/* ---------- callout ---------- */
-.callout {{ border: 1px solid {BORDER}; border-left: 2px solid {GOLD}; background: {SURFACE};
-            border-radius: 10px; padding: 14px 18px; color: {INK}; margin: .4rem 0 1rem;
-            animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }}
-.callout b {{ color: #FFFFFF; }}
+/* ---------- note / callout ---------- */
+.callout {{ background: {SURFACE}; border-left: 2px solid {ACCENT}; border-radius: 0 {RADIUS['md']}px {RADIUS['md']}px 0;
+            padding: {SPACE[4]}px {SPACE[5]}px; color: {INK_2}; margin: {SPACE[2]}px 0 {SPACE[5]}px;
+            line-height: 1.6; max-width: 900px; }}
+.callout b {{ color: {INK}; font-weight: 600; }}
 
-/* ---------- native widgets ---------- */
-[data-testid="stMetric"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px;
-                            padding: 14px 16px; transition: transform .25s, border-color .25s; }}
-[data-testid="stMetric"]:hover {{ transform: translateY(-2px); border-color: rgba(212,175,106,0.35); }}
-[data-testid="stMetricLabel"] p {{ font-size: .72rem !important; letter-spacing: .1em;
-                                   text-transform: uppercase; color: {INK_3} !important; }}
-[data-testid="stDataFrame"] {{ border-radius: 12px; overflow: hidden; border: 1px solid {BORDER};
-                               animation: fade .6s ease both; }}
-.stTabs [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid {BORDER}; }}
-.stTabs [data-baseweb="tab"] {{ height: 42px; padding: 0 16px; color: {INK_2};
-                                transition: color .2s; }}
-.stTabs [data-baseweb="tab"]:hover {{ color: {INK}; }}
-.stTabs [aria-selected="true"] {{ color: {INK} !important; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background: {GOLD}; height: 2px; }}
-[data-testid="stExpander"] details {{ border: 1px solid {BORDER}; border-radius: 12px; background: {SURFACE}; }}
-[data-baseweb="select"] > div, [data-baseweb="input"] > div {{ transition: border-color .2s; }}
-[data-baseweb="select"] > div:hover, [data-baseweb="input"] > div:hover {{ border-color: #3A4150; }}
+/* ---------- states: empty, warning, error, coverage ---------- */
+.state {{ border: 1px solid {BORDER}; border-radius: {RADIUS['md']}px; padding: {SPACE[4]}px {SPACE[5]}px;
+          color: {INK_2}; margin: {SPACE[2]}px 0 {SPACE[5]}px; line-height: 1.6; }}
+.state .tag {{ display: inline-block; font-size: 13px; font-weight: 600; margin-right: {SPACE[2]}px; }}
 
-/* ---------- sidebar ---------- */
-[data-testid="stSidebar"] {{ border-right: 1px solid {BORDER}; }}
-[data-testid="stSidebarNav"] a {{ border-radius: 8px; transition: background .2s, color .2s; }}
-[data-testid="stSidebarNav"] a:hover {{ background: rgba(255,255,255,0.04); }}
-[data-testid="stSidebarNav"] a[aria-current="page"] {{ background: rgba(212,175,106,0.10); }}
-[data-testid="stSidebarNav"] a[aria-current="page"] span {{ color: {GOLD} !important; }}
-.side-brand {{ font-weight: 750; letter-spacing: -0.02em; font-size: 1.05rem; color: {INK};
-               margin: .2rem 0 .1rem; }}
-.side-brand small {{ display: block; font-weight: 500; letter-spacing: .12em; font-size: .66rem;
-                     text-transform: uppercase; color: {INK_3}; margin-top: .25rem; }}
+/* ---------- headline figure ---------- */
+.bignum {{ border-top: 1px solid {BORDER}; border-bottom: 1px solid {BORDER};
+           padding: {SPACE[5]}px 0; margin: 0 0 {SPACE[6]}px; }}
+.bignum .lbl {{ font-size: 13px; font-weight: 500; color: {INK_3}; }}
+.bignum .num {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 40px; line-height: 1.05;
+                color: {INK}; margin: {SPACE[1]}px 0 {SPACE[2]}px; }}
+.bignum .sub {{ color: {INK_2}; font-size: 16px; max-width: 70ch; line-height: 1.6; }}
+.bignum .sub b {{ color: {INK}; font-weight: 600; }}
 
-/* ---------- charts ----------
-   One cheap, compositor-only reveal per chart when it first mounts. Data changes
-   are animated by Plotly itself (layout.transition), which tweens bars, lines and
-   points from their old values to the new ones instead of redrawing from zero. */
-[data-testid="stPlotlyChart"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px;
-                                 padding: 6px 10px 2px; transition: border-color .2s;
-                                 animation: reveal .5s cubic-bezier(.2,.7,.2,1) both; }}
-[data-testid="stPlotlyChart"]:hover {{ border-color: rgba(255,255,255,0.12); }}
+/* ---------- player identity ---------- */
+.ident {{ display: flex; align-items: baseline; gap: {SPACE[3]}px; flex-wrap: wrap; }}
+.ident .chip {{ width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none;
+                transform: translateY(-2px); }}
+.ident .name {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 28px; line-height: 1.1;
+                color: {INK}; }}
+.ident .meta {{ font-size: 14px; color: {INK_3}; }}
 
-/* Streamlit dims the page while a rerun is in flight; that flash reads as lag */
-[data-stale="true"] {{ opacity: 1 !important; transition: none !important; }}
-[data-testid="stStatusWidget"] {{ visibility: hidden; }}
-
-/* ---------- headline number ---------- */
-.bignum {{ text-align: center; padding: 2.2rem 1rem 1.6rem; background:
-           radial-gradient(500px 220px at 50% 0%, rgba(212,175,106,0.10), transparent 70%), {SURFACE};
-           border: 1px solid {BORDER}; border-radius: 18px; margin: .4rem 0 1.2rem;
-           animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }}
-.bignum .lbl {{ font-size: .74rem; letter-spacing: .18em; text-transform: uppercase; color: {GOLD};
-                font-weight: 600; }}
-.bignum .num {{ font-size: clamp(4.5rem, 10vw, 7.5rem); font-weight: 800; letter-spacing: -0.05em;
-                line-height: 1; margin: .7rem 0 .5rem; color: #FFFFFF;
-                animation: rise .9s .1s cubic-bezier(.2,.7,.2,1) both; }}
-.bignum .sub {{ color: {INK_2}; font-size: 1rem; max-width: 640px; margin: 0 auto; line-height: 1.6; }}
-.bignum .sub b {{ color: {INK}; }}
-
-/* ---------- versus card ---------- */
-.vs {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 16px; padding: 22px 26px 12px;
-       animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }}
-.vs-head {{ display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 14px; }}
-.vs-name {{ font-size: 1.45rem; font-weight: 750; letter-spacing: -0.02em; color: {INK}; }}
-.vs-name.b {{ text-align: right; }}
-.vs-name i {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 10px 2px 0; }}
-.vs-name.b i {{ margin: 0 0 2px 10px; }}
-.vs-mid {{ font-size: .72rem; letter-spacing: .2em; color: {INK_3}; font-weight: 600; padding: 0 18px; }}
-.vs-row {{ display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; gap: 14px;
-           padding: 9px 0; border-top: 1px solid {BORDER}; transition: background .2s; }}
-.vs-row:hover {{ background: rgba(255,255,255,0.02); }}
-.vs-lbl {{ text-align: center; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: {INK_3}; }}
-.vs-side {{ display: flex; align-items: center; gap: 10px; }}
+/* ---------- scorecard (two players) ---------- */
+.vs {{ border-top: 1px solid {BORDER}; border-bottom: 1px solid {BORDER}; margin: 0 0 {SPACE[3]}px; }}
+.vs-head {{ display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            padding: {SPACE[4]}px 0; }}
+.vs-name {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 26px; line-height: 1.1; color: {INK};
+            display: flex; align-items: center; gap: {SPACE[2]}px; min-width: 0; }}
+.vs-name span {{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.vs-name.b {{ justify-content: flex-end; }}
+.vs-name i {{ width: 10px; height: 10px; border-radius: 2px; flex: none; }}
+.vs-mid {{ font-size: 13px; color: {INK_3}; padding: 0 {SPACE[4]}px; }}
+.vs-row {{ display: grid; grid-template-columns: 1fr minmax(120px, 190px) 1fr; align-items: center;
+           column-gap: {SPACE[4]}px; padding: {SPACE[2]}px 0; border-top: 1px solid {HAIRLINE}; }}
+.vs-lbl {{ text-align: center; font-size: 13px; font-weight: 500; color: {INK_3}; line-height: 1.3; }}
+.vs-side {{ display: flex; align-items: center; gap: {SPACE[3]}px; min-width: 0; }}
 .vs-side.a {{ flex-direction: row-reverse; }}
-.vs-val {{ min-width: 64px; font-weight: 650; font-size: 1.02rem; color: {INK_2}; }}
+.vs-val {{ font-family: {FONT_MONO}; font-size: 15px; font-weight: 500; color: {INK_2};
+           min-width: 72px; white-space: nowrap; }}
 .vs-side.a .vs-val {{ text-align: right; }}
-.vs-val.win {{ color: #FFFFFF; }}
-.vs-track {{ flex: 1; height: 6px; background: rgba(255,255,255,0.04); border-radius: 6px; overflow: hidden;
-             display: flex; }}
+.vs-val.win {{ color: {INK}; }}
+.vs-track {{ flex: 1; height: 4px; background: {HAIRLINE}; border-radius: 2px; overflow: hidden; display: flex; }}
 .vs-side.a .vs-track {{ justify-content: flex-end; }}
-.vs-fill {{ height: 100%; border-radius: 6px; opacity: .35;
-            animation: grow-x .9s cubic-bezier(.2,.75,.15,1) both; }}
-.vs-side.a .vs-fill {{ transform-origin: right; }} .vs-side.b .vs-fill {{ transform-origin: left; }}
+.vs-fill {{ height: 100%; border-radius: 2px; opacity: .4; }}
 .vs-fill.win {{ opacity: 1; }}
 
-@keyframes rise   {{ from {{ opacity: 0; transform: translateY(14px); }} to {{ opacity: 1; transform: none; }} }}
-@keyframes fade   {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
-@keyframes grow-x {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
-@keyframes reveal {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: none; }} }}
+/* ---------- forecast with range ---------- */
+.fc {{ padding: {SPACE[3]}px 0; border-top: 1px solid {HAIRLINE}; }}
+.fc .lbl {{ font-size: 13px; font-weight: 500; color: {INK_3}; }}
+.fc .row {{ display: flex; align-items: baseline; gap: {SPACE[3]}px; flex-wrap: wrap; }}
+.fc .val {{ font-family: {FONT_MONO}; font-size: 20px; font-weight: 500; color: {INK}; }}
+.fc .rng {{ font-size: 14px; color: {INK_2}; }}
+.fc .bar {{ position: relative; height: 4px; background: {HAIRLINE}; border-radius: 2px; margin-top: {SPACE[2]}px;
+            max-width: 360px; }}
+.fc .bar .span {{ position: absolute; top: 0; height: 4px; border-radius: 2px; opacity: .45; }}
+.fc .bar .tick {{ position: absolute; top: -4px; width: 2px; height: 12px; border-radius: 1px; }}
 
-@media (prefers-reduced-motion: reduce) {{
-  *, *::before, *::after {{ animation: none !important; transition: none !important; }}
+/* ---------- chart footnote: n, unit, caveat ---------- */
+.chart-note {{ font-size: 13px; color: {INK_3}; margin: -{SPACE[2]}px 0 {SPACE[4]}px; line-height: 1.5; }}
+
+@media (max-width: 640px) {{
+  /* the top bar carries the logo on phones and sits over the page */
+  [data-testid="stMainBlockContainer"] {{ padding-top: {SPACE[8]}px; }}
+  .pg-title.pg-title {{ font-size: 30px; }}
+  .strip .cell {{ padding-right: {SPACE[3]}px; }}
+  .strip {{ grid-template-columns: 1fr 1fr; }}
+  .strip .cell + .cell {{ padding-left: {SPACE[3]}px; }}
+  .strip .cell:nth-child(odd) {{ border-left: 0; padding-left: 0; }}
+  .strip .cell:nth-child(n+3) {{ border-top: 1px solid {HAIRLINE}; }}
+  .strip .val {{ font-size: 28px; }}
+  .vs-row {{ grid-template-columns: 1fr minmax(84px, 110px) 1fr; column-gap: {SPACE[2]}px; }}
+  .vs-val {{ min-width: 0; font-size: 14px; }}
+  .vs-name {{ font-size: 20px; }}
 }}
 </style>
 """
@@ -253,89 +249,161 @@ def _e(text) -> str:
 
 
 def page_header(title: str, subtitle: str = "", eyebrow: str = "") -> None:
+    """Page title with an optional kicker (the page's section) and one-line purpose."""
     st.markdown(
         f'<div class="pg-head">'
-        f'{f"<div class=pg-eyebrow>{_e(eyebrow)}</div>" if eyebrow else ""}'
+        f'{f"<div class=kicker>{_e(eyebrow)}</div>" if eyebrow else ""}'
         f'<h1 class="pg-title">{_e(title)}</h1>'
-        f'{f"<div class=pg-sub>{_e(subtitle)}</div>" if subtitle else ""}'
+        f'{f"<p class=pg-sub>{_e(subtitle)}</p>" if subtitle else ""}'
         f"</div>", unsafe_allow_html=True)
 
 
 def hero(title: str, subtitle: str, eyebrow: str = "") -> None:
+    """Home page headline: left-aligned on the content edge, no effects."""
     st.markdown(
         f'<section class="hero">'
-        f'{f"<div class=pg-eyebrow>{_e(eyebrow)}</div>" if eyebrow else ""}'
+        f'{f"<div class=kicker>{_e(eyebrow)}</div>" if eyebrow else ""}'
         f'<h1 class="hero-title">{_e(title)}</h1>'
-        f'<p class="hero-sub">{_e(subtitle)}</p>'
-        f'<div class="hero-rule"></div></section>', unsafe_allow_html=True)
+        f'<p class="hero-sub">{_e(subtitle)}</p></section>', unsafe_allow_html=True)
 
 
 def tiles(items: list[tuple], hero_size: bool = False) -> None:
-    """Stat tiles: items are (label, value) or (label, value, note)."""
+    """Stat strip. Items are (label, value) or (label, value, note); use the note
+    for the denominator or context ("of 2,738 players", "since 2016")."""
     cells = []
     for item in items:
         label, value = item[0], item[1]
         note = f'<div class="note">{_e(item[2])}</div>' if len(item) > 2 and item[2] else ""
-        cells.append(f'<div class="tile"><div class="lbl">{_e(label)}</div>'
+        cells.append(f'<div class="cell"><div class="lbl">{_e(label)}</div>'
                      f'<div class="val">{_e(value)}</div>{note}</div>')
-    cls = "tiles hero-tiles" if hero_size else "tiles"
+    cls = "strip big" if hero_size else "strip"
     st.markdown(f'<div class="{cls}">{"".join(cells)}</div>', unsafe_allow_html=True)
 
 
 def section(title: str, note: str = "") -> None:
-    st.markdown(f'<div class="sec"><h3>{_e(title)}</h3>'
-                f'{f"<span>{_e(note)}</span>" if note else ""}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="sec"><h2 class="sec-title">{_e(title)}</h2>'
+                f'{f"<span class=sec-note>{_e(note)}</span>" if note else ""}</div>',
+                unsafe_allow_html=True)
 
 
 def big_number(label: str, value: str, sub_html: str = "") -> None:
-    """Headline number: one big centred value. ``sub_html`` may contain <b> tags."""
+    """Headline figure. ``sub_html`` may contain <b> tags."""
     st.markdown(f'<div class="bignum"><div class="lbl">{_e(label)}</div>'
                 f'<div class="num">{_e(value)}</div><div class="sub">{sub_html}</div></div>',
                 unsafe_allow_html=True)
 
 
 def callout(text_html: str) -> None:
-    """A highlighted one-line finding. ``text_html`` may contain <b> tags only."""
+    """A short finding or caveat. ``text_html`` may contain <b> tags only."""
     st.markdown(f'<div class="callout">{text_html}</div>', unsafe_allow_html=True)
 
 
-def versus(name_a: str, name_b: str, rows: list[dict]) -> None:
-    """Side-by-side comparison card.
+_STATE_TAGS = {"empty": ("No data", INK_2), "warning": ("Note", STATUS["warning"]),
+               "error": ("Error", STATUS["error"]), "coverage": ("Coverage", STATUS["warning"])}
 
-    rows: dicts with label, a, b (numbers or None), fmt (format spec) and
-    lower_better (bool). Bars are scaled per row; the better value is lit.
+
+def state(kind: str, text: str) -> None:
+    """Empty, warning, error or coverage-warning message. The kind is always
+    written out, so colour is never the only signal."""
+    tag, color = _STATE_TAGS[kind]
+    st.markdown(f'<div class="state"><span class="tag" style="color:{color}">{_e(tag)}</span>'
+                f'{_e(text)}</div>', unsafe_allow_html=True)
+
+
+def identity(name: str, meta: str = "", color: Optional[str] = None) -> None:
+    """Player name block: colour chip (when the player is a series), name, one meta line."""
+    chip = f'<i class="chip" style="background:{color}"></i>' if color else ""
+    st.markdown(f'<div class="ident">{chip}<span class="name">{_e(name)}</span>'
+                f'{f"<span class=meta>{_e(meta)}</span>" if meta else ""}</div>',
+                unsafe_allow_html=True)
+
+
+def chart_note(n: Optional[str] = None, unit: Optional[str] = None,
+               caveat: Optional[str] = None) -> None:
+    """One line under a chart: sample size, unit and caveat."""
+    parts = [p for p in (n, unit, caveat) if p]
+    if parts:
+        st.markdown(f'<div class="chart-note">{_e(" · ".join(parts))}</div>',
+                    unsafe_allow_html=True)
+
+
+def leader(a, b, lower_better: bool = False, threshold: float = DIFF_THRESHOLD) -> str:
+    """"a", "b" or "" (no lead): differences under ``threshold`` (relative to the
+    larger value) are not called a lead."""
+    if a is None or b is None or a != a or b != b or a == b:
+        return ""
+    scale = max(abs(a), abs(b))
+    if scale and abs(a - b) / scale < threshold:
+        return ""
+    return "a" if (a < b) == lower_better else "b"
+
+
+def versus(name_a: str, name_b: str, rows: list[dict]) -> None:
+    """Two-player scorecard.
+
+    rows: dicts with label, a, b (numbers or None), fmt (format spec),
+    lower_better (bool), neutral (bool: never call a lead) and threshold
+    (relative difference below which neither value is lit; default 2%).
     """
     body = []
-    for i, r in enumerate(rows):
+    for r in rows:
         a, b = r.get("a"), r.get("b")
         spec = r.get("fmt", ",.2f")
+
         def show(v):
             return "-" if v is None or v != v else format(v, spec)
-        win = ""
-        if a is not None and b is not None and a == a and b == b and a != b and not r.get("neutral"):
-            win = "a" if (a < b) == bool(r.get("lower_better")) else "b"
-        top = max([v for v in (a, b) if v is not None and v == v] or [1]) or 1
-        wa = 0 if a is None or a != a else max(4, 100 * a / top)
-        wb = 0 if b is None or b != b else max(4, 100 * b / top)
-        delay = f"animation-delay:{0.05 * i:.2f}s"
+
+        win = "" if r.get("neutral") else leader(a, b, bool(r.get("lower_better")),
+                                                  r.get("threshold", DIFF_THRESHOLD))
+        top = max([abs(v) for v in (a, b) if v is not None and v == v] or [1]) or 1
+        wa = 0 if a is None or a != a else max(3, 100 * abs(a) / top)
+        wb = 0 if b is None or b != b else max(3, 100 * abs(b) / top)
         body.append(
             f'<div class="vs-row">'
             f'<div class="vs-side a"><span class="vs-val {"win" if win == "a" else ""}">{_e(show(a))}</span>'
             f'<div class="vs-track"><div class="vs-fill {"win" if win == "a" else ""}" '
-            f'style="width:{wa:.0f}%;background:{PLAYER_A};{delay}"></div></div></div>'
+            f'style="width:{wa:.0f}%;background:{PLAYER_A}"></div></div></div>'
             f'<div class="vs-lbl">{_e(r["label"])}</div>'
             f'<div class="vs-side b"><div class="vs-track"><div class="vs-fill {"win" if win == "b" else ""}" '
-            f'style="width:{wb:.0f}%;background:{PLAYER_B};{delay}"></div></div>'
+            f'style="width:{wb:.0f}%;background:{PLAYER_B}"></div></div>'
             f'<span class="vs-val {"win" if win == "b" else ""}">{_e(show(b))}</span></div>'
             f"</div>")
     st.markdown(
         f'<div class="vs"><div class="vs-head">'
-        f'<div class="vs-name a"><i style="background:{PLAYER_A}"></i>{_e(name_a)}</div>'
-        f'<div class="vs-mid">VS</div>'
-        f'<div class="vs-name b">{_e(name_b)}<i style="background:{PLAYER_B}"></i></div>'
+        f'<div class="vs-name a"><i style="background:{PLAYER_A}"></i><span>{_e(name_a)}</span></div>'
+        f'<div class="vs-mid">v</div>'
+        f'<div class="vs-name b"><span>{_e(name_b)}</span><i style="background:{PLAYER_B}"></i></div>'
         f'</div>{"".join(body)}</div>', unsafe_allow_html=True)
 
 
+def forecast(label: str, value: float, low: Optional[float] = None, high: Optional[float] = None,
+             *, unit: str = "", digits: int = 1, color: str = INK_2, scale_max: Optional[float] = None) -> str:
+    """HTML for one forecast with its 80% range (when calibrated), as a value,
+    a range line and a bar. Returned as HTML so callers can lay several out."""
+    has_range = low is not None and high is not None and low == low and high == high
+    rng = (f'<span class="rng">80% range {low:.{digits}f}-{high:.{digits}f}{(" " + _e(unit)) if unit else ""}</span>'
+           if has_range else "")
+    bar = ""
+    if has_range:
+        top = scale_max or max(high, value) * 1.1 or 1
+        left, width = 100 * low / top, 100 * (high - low) / top
+        tick = min(100, 100 * value / top)
+        bar = (f'<div class="bar"><div class="span" style="left:{left:.1f}%;width:{width:.1f}%;'
+               f'background:{color}"></div><div class="tick" style="left:calc({tick:.1f}% - 1px);'
+               f'background:{color}"></div></div>')
+    return (f'<div class="fc"><div class="lbl">{_e(label)}</div><div class="row">'
+            f'<span class="val">{value:.{digits}f}</span>{rng}</div>{bar}</div>')
+
+
+def html_block(markup: str) -> None:
+    """Render component HTML returned by functions such as ``forecast``."""
+    st.markdown(markup, unsafe_allow_html=True)
+
+
 def sidebar_brand() -> None:
-    st.sidebar.markdown('<div class="side-brand">Cricket Analytics'
-                        '<small>IPL · SMAT · India T20I</small></div>', unsafe_allow_html=True)
+    """Wordmark above the navigation (st.logo), built by scripts/build_wordmark.py."""
+    from pathlib import Path
+
+    logo = Path(__file__).resolve().parents[2] / "assets" / "wordmark.svg"
+    if logo.is_file():
+        st.logo(str(logo), size="large")

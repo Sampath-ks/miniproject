@@ -1,27 +1,37 @@
+# Design tokens live in src/dashboard/theme.py; these values must match them.
+# Contrast (WCAG) of every text colour is checked by tests/test_theme.py.
 [theme]
 base = "dark"
-primaryColor = "#D4AF6A"                 # muted gold: interface accent only, never data
-backgroundColor = "#0B0D12"              # page plane
-secondaryBackgroundColor = "#12151C"     # cards, inputs, sidebar
-textColor = "#ECEEF2"
-borderColor = "#232833"
-dataframeBorderColor = "#1C2029"
-dataframeHeaderBackgroundColor = "#161A22"
-dataframeHeaderTextColor = "#9BA3AF"
-linkColor = "#D4AF6A"
-baseRadius = "10px"
-buttonRadius = "8px"
+primaryColor = "#A8C686"                 # muted sporting green: interface accent only, never data
+backgroundColor = "#0C1016"              # canvas
+secondaryBackgroundColor = "#151B24"     # surface: inputs, tables, panels
+textColor = "#E8EDF4"
+borderColor = "#29323E"
+dataframeBorderColor = "#222A35"
+dataframeHeaderBackgroundColor = "#151B24"
+dataframeHeaderTextColor = "#AEB8C5"
+linkColor = "#A8C686"
+linkUnderline = false
+baseRadius = "6px"
+buttonRadius = "6px"
 showWidgetBorder = true
 showSidebarBorder = true
-baseFontSize = 15
-headingFontWeights = [700, 650]
-metricValueFontWeight = 650
-# data colours: validated (CVD-safe) against the #12151C surface
+baseFontSize = 16
+headingFontWeights = [650, 600]
+metricValueFontWeight = 600
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap, monospace"
+# data colours: validated (colour-blind safe) against the #151B24 surface
 chartCategoricalColors = ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#9887EF"]
 
 [theme.sidebar]
-backgroundColor = "#0E1117"
-secondaryBackgroundColor = "#151922"
+backgroundColor = "#10151D"
+secondaryBackgroundColor = "#151B24"
+borderColor = "#29323E"
+
+[client]
+toolbarMode = "minimal"
 
 [server]
 headless = true

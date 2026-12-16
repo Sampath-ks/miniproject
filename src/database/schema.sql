@@ -164,3 +164,10 @@ CREATE INDEX idx_deliveries_bowler   ON deliveries(bowler_id);
 CREATE INDEX idx_batting_player      ON batting_stats(player_id);
 CREATE INDEX idx_bowling_player      ON bowling_stats(player_id);
 CREATE INDEX idx_match_players_player ON match_players(player_id);
+
+-- Provenance of this build: when it was built, from which download, and the
+-- data's date range. Shown on the dashboard as "data last updated".
+CREATE TABLE meta (
+    key    TEXT PRIMARY KEY,
+    value  TEXT NOT NULL
+);

@@ -2,7 +2,7 @@
 
 Two layouts exist in ``data/raw``:
 
-* **Modern ("Ashwin") layout** - used by IPL, SMAT and T20_MENS_WORLDCUP.
+* **Modern ("Ashwin") layout** - used by IPL, SMAT, T20I and T20_MENS_WORLDCUP.
   Each match is two files: ``<id>.csv`` (one row per delivery, with a header)
   and ``<id>_info.csv`` (``version`` / ``info,...`` lines).
 * **Legacy ("original") layout** - used by T20_MENS. Each match is one file

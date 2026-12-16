@@ -1,9 +1,13 @@
 """Dataset sources: which raw folder is which competition, and how to load them.
 
 Folder order matters. When the same Cricsheet match id appears in more than
-one folder, the first folder wins. ``T20_MENS_WORLDCUP`` (modern layout, which
-also records secondary dismissals) is therefore read before ``T20_MENS``
-(legacy layout), which contains every World Cup match again.
+one folder, the first folder wins, so modern-layout folders (which also record
+secondary dismissals) are read before the legacy one.
+
+``T20I`` holds Cricsheet's full men's T20I archive (``t20s_male_csv2.zip``,
+modern layout). ``T20_MENS_WORLDCUP`` and ``T20_MENS`` (legacy layout) are the
+older download layout; they are still read if present, and any match already
+loaded from ``T20I`` is skipped as a duplicate.
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ class Source:
 SOURCES: List[Source] = [
     Source("IPL", "IPL", "modern"),
     Source("SMAT", "SMAT", "modern"),
+    Source("T20I", "T20I", "modern", require_team=FOCUS_TEAM),
     Source("T20_MENS_WORLDCUP", "T20I", "modern", require_team=FOCUS_TEAM),
     Source("T20_MENS", "T20I", "legacy", require_team=FOCUS_TEAM),
 ]

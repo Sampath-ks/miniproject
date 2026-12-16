@@ -8,10 +8,12 @@ failure never leaves a half-filled database behind.
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -179,6 +181,32 @@ def _write(conn: sqlite3.Connection, table: str, df: pd.DataFrame) -> None:
     df.to_sql(table, conn, if_exists="append", index=False, chunksize=50_000)
 
 
+SCHEMA_VERSION = 2   # 2 = adds the meta (provenance) table
+
+
+def build_meta(raw_dir: Path, matches: pd.DataFrame) -> pd.DataFrame:
+    """Provenance rows for the ``meta`` table.
+
+    ``raw_dir/SOURCE.json`` (optional, written when the data is downloaded)
+    supplies the download date and URLs; without it they are recorded as unknown.
+    """
+    source: Dict[str, object] = {}
+    source_file = Path(raw_dir) / "SOURCE.json"
+    if source_file.is_file():
+        source = json.loads(source_file.read_text(encoding="utf-8"))
+    dates = matches["match_date"].dropna()
+    rows = {
+        "schema_version": str(SCHEMA_VERSION),
+        "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source": str(source.get("source", "Cricsheet (cricsheet.org)")),
+        "downloaded_on": str(source.get("downloaded_on", "unknown")),
+        "download_urls": json.dumps(source.get("urls", [])),
+        "first_match_date": str(dates.min()) if len(dates) else "",
+        "last_match_date": str(dates.max()) if len(dates) else "",
+    }
+    return pd.DataFrame({"key": list(rows), "value": list(rows.values())})
+
+
 def build_database(raw_dir: Path, db_path: Path, sources: List[Source] = SOURCES,
                    progress: Optional[Callable[[str, int, int], None]] = None) -> BuildResult:
     raw_dir, db_path = Path(raw_dir), Path(db_path)
@@ -241,6 +269,7 @@ def build_database(raw_dir: Path, db_path: Path, sources: List[Source] = SOURCES
         ("matches", pd.DataFrame(matches)), ("match_players", mp_df),
         ("innings", innings_df), ("deliveries", deliveries),
         ("batting_stats", bat), ("bowling_stats", bowl), ("player_performance", perf),
+        ("meta", build_meta(raw_dir, pd.DataFrame(matches))),
     ]
     conn = sqlite3.connect(tmp_path)
     try:

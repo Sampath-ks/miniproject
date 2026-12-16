@@ -278,19 +278,50 @@ def bowling_leaderboard(conn, f: Filters, min_balls: int = 120) -> pd.DataFrame:
 # match phases (computed from deliveries)
 # ---------------------------------------------------------------------------
 
+def _phase_dismissals_sql(where: str, player_filter: str = "") -> str:
+    """Dismissals per (phase, player), whoever was on strike.
+
+    A batter can be out on a ball they did not face (e.g. run out at the
+    non-striker's end), so dismissals are counted from ``player_dismissed_id``
+    and ``other_player_dismissed_id`` rather than from the striker. Not-out
+    kinds (retired hurt / not out) are excluded, matching ``batting_stats``.
+    """
+    return f"""
+        SELECT x.phase, x.pid, COUNT(*) AS outs FROM (
+            SELECT d.phase, d.player_dismissed_id AS pid, d.wicket_type AS kind
+            FROM deliveries d JOIN matches m USING (match_id)
+            JOIN innings i ON i.innings_id = d.innings_id
+            WHERE {where} AND i.is_super_over = 0 AND d.player_dismissed_id IS NOT NULL
+            UNION ALL
+            SELECT d.phase, d.other_player_dismissed_id, d.other_wicket_type
+            FROM deliveries d JOIN matches m USING (match_id)
+            JOIN innings i ON i.innings_id = d.innings_id
+            WHERE {where} AND i.is_super_over = 0 AND d.other_player_dismissed_id IS NOT NULL
+        ) x
+        WHERE x.kind NOT IN {_NOT_OUT} {player_filter}
+        GROUP BY x.phase, x.pid"""
+
+
 def batting_by_phase(conn, player_id: int, f: Filters) -> pd.DataFrame:
     where, params = f.where()
     df = _df(conn, f"""
-        SELECT d.phase,
-               SUM(d.runs_off_bat) AS runs, SUM(d.wides = 0) AS balls,
-               SUM(CASE WHEN d.player_dismissed_id = d.striker_id
-                   AND d.wicket_type NOT IN {_NOT_OUT} THEN 1 ELSE 0 END) AS outs,
-               SUM(d.runs_off_bat = 4) AS fours, SUM(d.runs_off_bat = 6) AS sixes,
-               SUM(d.wides = 0 AND d.runs_off_bat = 0) AS dots
-        FROM deliveries d JOIN matches m USING (match_id)
-        JOIN innings i ON i.innings_id = d.innings_id
-        WHERE {where} AND d.striker_id = ? AND i.is_super_over = 0
-        GROUP BY d.phase""", params + [player_id])
+        WITH faced AS (
+            SELECT d.phase,
+                   SUM(d.runs_off_bat) AS runs, SUM(d.wides = 0) AS balls,
+                   SUM(d.runs_off_bat = 4) AS fours, SUM(d.runs_off_bat = 6) AS sixes,
+                   SUM(d.wides = 0 AND d.runs_off_bat = 0) AS dots
+            FROM deliveries d JOIN matches m USING (match_id)
+            JOIN innings i ON i.innings_id = d.innings_id
+            WHERE {where} AND d.striker_id = ? AND i.is_super_over = 0
+            GROUP BY d.phase),
+        outs AS ({_phase_dismissals_sql(where, "AND x.pid = ?")})
+        SELECT ph.phase, COALESCE(f.runs, 0) AS runs, COALESCE(f.balls, 0) AS balls,
+               COALESCE(o.outs, 0) AS outs, COALESCE(f.fours, 0) AS fours,
+               COALESCE(f.sixes, 0) AS sixes, COALESCE(f.dots, 0) AS dots
+        FROM (SELECT phase FROM faced UNION SELECT phase FROM outs) ph
+        LEFT JOIN faced f ON f.phase = ph.phase
+        LEFT JOIN outs o ON o.phase = ph.phase""",
+             params + [player_id] + params + params + [player_id])
     df = _rates_batting(df)
     df["dot_pct"] = (df["dots"] * 100 / df["balls"].where(df["balls"] > 0)).round(1)
     df["boundary_pct"] = ((df["fours"] + df["sixes"]) * 100
@@ -324,15 +355,18 @@ def phase_leaderboard(conn, f: Filters, phase: str, role: str = "bat",
     indian = f"AND {indian_col} IN ({INDIAN_PLAYERS_SQL})" if f.indian_only else ""
     if role == "bat":
         df = _df(conn, f"""
-            SELECT p.name, SUM(d.runs_off_bat) AS runs, SUM(d.wides = 0) AS balls,
-                   SUM(CASE WHEN d.player_dismissed_id = d.striker_id
-                       AND d.wicket_type NOT IN {_NOT_OUT} THEN 1 ELSE 0 END) AS outs,
-                   SUM(d.runs_off_bat IN (4, 6)) AS boundaries
-            FROM deliveries d JOIN matches m USING (match_id)
-            JOIN innings i ON i.innings_id = d.innings_id
-            JOIN players p ON p.player_id = d.striker_id
-            WHERE {where} AND d.phase = ? AND i.is_super_over = 0 {indian}
-            GROUP BY d.striker_id HAVING balls >= ?""", params + [phase, min_balls])
+            WITH faced AS (
+                SELECT d.striker_id AS pid, SUM(d.runs_off_bat) AS runs,
+                       SUM(d.wides = 0) AS balls, SUM(d.runs_off_bat IN (4, 6)) AS boundaries
+                FROM deliveries d JOIN matches m USING (match_id)
+                JOIN innings i ON i.innings_id = d.innings_id
+                WHERE {where} AND d.phase = ? AND i.is_super_over = 0 {indian}
+                GROUP BY d.striker_id HAVING balls >= ?),
+            outs AS ({_phase_dismissals_sql(where, "AND x.phase = ?")})
+            SELECT p.name, f.runs, f.balls, COALESCE(o.outs, 0) AS outs, f.boundaries
+            FROM faced f JOIN players p ON p.player_id = f.pid
+            LEFT JOIN outs o ON o.pid = f.pid""",
+                 params + [phase, min_balls] + params + params + [phase])
         return _rates_batting(df).sort_values("strike_rate", ascending=False)
     df = _df(conn, f"""
         SELECT p.name, SUM(d.is_legal) AS balls,
@@ -427,3 +461,65 @@ def best_position(df: pd.DataFrame, min_innings: int = 5) -> Optional[pd.Series]
         return None
     scored = ok.assign(impact=(ok["average"] * ok["strike_rate"] / 100).round(2))
     return scored.sort_values("impact", ascending=False).iloc[0]
+
+
+# ---------------------------------------------------------------------------
+# data provenance and coverage (Data & methodology page)
+# ---------------------------------------------------------------------------
+
+def meta(conn: sqlite3.Connection) -> dict:
+    """Build provenance from the ``meta`` table ({} for databases built before it)."""
+    try:
+        return dict(conn.execute("SELECT key, value FROM meta").fetchall())
+    except sqlite3.OperationalError:
+        return {}
+
+
+def coverage_by_year(conn: sqlite3.Connection) -> pd.DataFrame:
+    """Matches and deliveries per competition per calendar year."""
+    return _df(conn, """
+        SELECT c.code AS competition, CAST(substr(m.match_date, 1, 4) AS INTEGER) AS year,
+               COUNT(DISTINCT m.match_id) AS matches,
+               (SELECT COUNT(*) FROM deliveries d JOIN matches m2 USING (match_id)
+                 WHERE m2.competition_id = c.competition_id
+                   AND substr(m2.match_date, 1, 4) = substr(m.match_date, 1, 4)) AS deliveries
+        FROM matches m JOIN competitions c USING (competition_id)
+        GROUP BY c.code, year ORDER BY c.code, year""")
+
+
+def coverage_by_season(conn: sqlite3.Connection) -> pd.DataFrame:
+    """Matches per competition season, with a flag for partial seasons.
+
+    A domestic season (IPL, SMAT) is flagged ``partial`` when it has fewer than
+    a quarter of that competition's median matches per season, e.g. a season
+    where only the knockouts are in the source. T20I "seasons" are series
+    labels, not tournaments, so they are never flagged.
+    """
+    df = _df(conn, """
+        SELECT c.code AS competition, m.season, COUNT(*) AS matches,
+               MIN(m.match_date) AS first_match, MAX(m.match_date) AS last_match
+        FROM matches m JOIN competitions c USING (competition_id)
+        GROUP BY c.code, m.season ORDER BY c.code, first_match""")
+    if df.empty:
+        return df.assign(partial=pd.Series(dtype=bool))
+    median = df.groupby("competition")["matches"].transform("median")
+    df["partial"] = df["competition"].isin(["IPL", "SMAT"]) & (df["matches"] < 0.25 * median)
+    return df
+
+
+def shortened_matches(conn: sqlite3.Connection) -> pd.DataFrame:
+    """Matches where phases by fixed over number are approximate.
+
+    rain_rule: matches decided by a rain rule (D/L, VJD).
+    short_first_innings: a first innings that ended in under 20 overs without
+    being bowled out, which usually means the match was shortened.
+    """
+    return _df(conn, """
+        SELECT c.code AS competition,
+               COUNT(DISTINCT CASE WHEN m.method IS NOT NULL THEN m.match_id END) AS rain_rule,
+               COUNT(DISTINCT CASE WHEN i.innings_number = 1 AND i.legal_balls < 120
+                                    AND i.wickets < 10 THEN m.match_id END) AS short_first_innings,
+               COUNT(DISTINCT m.match_id) AS matches
+        FROM matches m JOIN competitions c USING (competition_id)
+        LEFT JOIN innings i ON i.match_id = m.match_id AND i.is_super_over = 0
+        GROUP BY c.code ORDER BY c.competition_id""")

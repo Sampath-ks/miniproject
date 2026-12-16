@@ -112,3 +112,104 @@ def test_dashboard_pages_render(page: str) -> None:
         at.switch_page(f"dashboard/{page}.py")
         at.run()
     assert not at.exception, [e.value for e in at.exception]
+
+
+# ---------------------------------------------------------------------------
+# match phases: dismissals of the non-striker (audit finding B2)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def phase_conn(tmp_path_factory) -> sqlite3.Connection:
+    """One IPL match: A Bat faces two powerplay balls and two death balls;
+    A Two never faces but is run out at the non-striker's end in the death."""
+    from tests.test_cricsheet_reader import INFO, MODERN_HEADER, modern_row
+
+    tmp = tmp_path_factory.mktemp("phases")
+    folder = tmp / "raw" / "IPL"
+    folder.mkdir(parents=True)
+    rows = [
+        modern_row("500", "0.1", "A Bat", 4),
+        modern_row("500", "0.2", "A Bat", 1),
+        modern_row("500", "16.1", "A Bat", 6),
+        modern_row("500", "16.2", "A Bat", 0, wicket="run out", out="A Two",
+                   fielder="B Bowl"),
+    ]
+    (folder / "500.csv").write_text(MODERN_HEADER + "\n" + "\n".join(rows) + "\n",
+                                    encoding="utf-8")
+    (folder / "500_info.csv").write_text(INFO.format(a="India", b="Australia", mid="500",
+                                                     target=12), encoding="utf-8")
+    result = build_database(tmp / "raw", tmp / "cricket.db",
+                            sources=[Source("IPL", "IPL", "modern")])
+    c = sqlite3.connect(result.db_path)
+    yield c
+    c.close()
+
+
+def test_phase_counts_non_striker_run_out(phase_conn) -> None:
+    f = q.Filters(indian_only=False)
+    df = q.batting_by_phase(phase_conn, pid(phase_conn, "A Two"), f).set_index("phase")
+    # A Two faced no ball, but was out in the death overs
+    assert list(df.index) == ["death"]
+    assert df.loc["death", "outs"] == 1 and df.loc["death", "balls"] == 0
+
+
+def test_phase_outs_reconcile_with_career_outs(phase_conn) -> None:
+    f = q.Filters(indian_only=False)
+    for name in ("A Bat", "A Two"):
+        player = pid(phase_conn, name)
+        career = q.batting_summary(phase_conn, player, f).set_index("competition")
+        phases = q.batting_by_phase(phase_conn, player, f)
+        assert phases["outs"].sum() == career.loc["All", "outs"]
+        assert phases["runs"].sum() == career.loc["All", "runs"]
+
+
+def test_phase_leaderboard_counts_non_striker_dismissal(phase_conn) -> None:
+    f = q.Filters(indian_only=False)
+    # A Bat faced death balls and was not out; the run out belongs to A Two,
+    # who faced no death ball, so A Two is not on a balls-faced leaderboard.
+    lb = q.phase_leaderboard(phase_conn, f, "death", "bat", min_balls=0).set_index("name")
+    assert lb.loc["A Bat", "outs"] == 0
+    assert "A Two" not in lb.index
+
+
+# ---------------------------------------------------------------------------
+# provenance and coverage (Data & methodology page)
+# ---------------------------------------------------------------------------
+
+def test_build_writes_provenance_meta(conn) -> None:
+    meta = q.meta(conn)
+    assert meta["schema_version"] == "2"
+    assert meta["source"].startswith("Cricsheet")
+    assert meta["downloaded_on"] == "unknown"          # fixture has no SOURCE.json
+    assert meta["first_match_date"] <= meta["last_match_date"]
+    assert meta["built_at"].endswith("Z")
+
+
+def test_meta_reads_source_json(tmp_path) -> None:
+    import json
+    from tests.test_cricsheet_reader import write_modern
+    raw = tmp_path / "raw"
+    write_modern(raw / "IPL", "700", a="Mumbai Indians", b="Chennai Super Kings")
+    (raw / "SOURCE.json").write_text(json.dumps({"downloaded_on": "2026-12-16",
+                                                 "urls": ["https://example.org/a.zip"]}))
+    db = build_database(raw, tmp_path / "c.db", sources=[Source("IPL", "IPL", "modern")]).db_path
+    with sqlite3.connect(db) as c:
+        meta = q.meta(c)
+    assert meta["downloaded_on"] == "2026-12-16"
+    assert json.loads(meta["download_urls"]) == ["https://example.org/a.zip"]
+
+
+def test_meta_missing_table_returns_empty() -> None:
+    assert q.meta(sqlite3.connect(":memory:")) == {}
+
+
+def test_coverage_queries(conn) -> None:
+    by_year = q.coverage_by_year(conn)
+    assert set(by_year["competition"]) == {"IPL", "SMAT", "T20I"}
+    assert by_year["matches"].sum() == 3
+    seasons = q.coverage_by_season(conn)
+    assert seasons["matches"].sum() == 3 and "partial" in seasons
+    short = q.shortened_matches(conn)
+    assert short["matches"].sum() == 3
+    # every synthetic match has a 1-3 ball first innings: flagged as short
+    assert short["short_first_innings"].sum() == 3

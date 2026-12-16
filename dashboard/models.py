@@ -19,8 +19,8 @@ if bundle is None:
 m = bundle.metrics
 proto, targets = m.get("protocol"), m.get("targets", {})
 if not proto or not targets:
-    st.warning("The saved model predates the current evaluation. Run "
-               "`python scripts/train_models.py` to rebuild it.")
+    theme.state("warning", "The saved model predates the current evaluation. Rebuild it with:")
+    st.code("python scripts/train_models.py", language="powershell")
     st.stop()
 
 info = bundle.info
@@ -64,7 +64,7 @@ for key, t in targets.items():
         "80% range": ("shown" if iv.get("shipped") else "not shown") if iv else "not offered",
         "Range coverage": f"{iv[used]['coverage']:.1%}" if iv.get(used) else "-",
     })
-st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", placeholder="-")
 st.caption(
     f"Rule: {proto['decision_rule']} Error = average gap between the pre-season forecast "
     "and the player's actual season average (player-seasons with 5+ innings). A range is "
@@ -145,10 +145,6 @@ for key, t in targets.items():
         fig = line(plot, "test_year", "pre_season_mae", color="Method",
                    title=f"Pre-season forecast error by test season ({unit}, lower is better)",
                    height=320, y_fmt=".2f")
-        # straight segments: there is nothing between seasons to interpolate
-        fig.update_traces(line_shape="linear")
-        fig.update_layout(legend_title_text="", margin=dict(l=8, r=24, t=72, b=36))
-        fig.update_xaxes(automargin=True)
         chart(fig, key=f"ml_season_{key}")
     pooled = pd.DataFrame([
         {"Method": LABELS.get(k, k), "Innings": v["n"], "Per-innings MAE": v["innings_mae"],
@@ -158,7 +154,7 @@ for key, t in targets.items():
          "Player-seasons": v["season"].get("player_seasons"),
          "In-season error (biased)": v["season"].get("mae")}
         for k, v in t["pooled"].items()])
-    st.dataframe(pooled, hide_index=True, width="stretch")
+    st.dataframe(pooled, hide_index=True, width="stretch", placeholder="-")
 
 # ---------------------------------------------------------------- ranges
 theme.section("How reliable are the ranges?")
@@ -174,7 +170,7 @@ for key, t in targets.items():
                             "Average width": iv[method]["mean_width"],
                             "Innings checked": iv[method]["n"]})
 if iv_rows:
-    st.dataframe(pd.DataFrame(iv_rows), hide_index=True, width="stretch",
+    st.dataframe(pd.DataFrame(iv_rows), hide_index=True, width="stretch", placeholder="-",
                  column_config={"Coverage (target 80%)":
                                 st.column_config.NumberColumn(format="percent")})
 st.caption("Strike rate has no range: in a short innings it swings too much to be useful "
@@ -191,8 +187,6 @@ if with_imp:
         Feature=lambda d: d["feature"].map(FEATURES).fillna(d["feature"]))
     fig = hbar(imp, "importance", "Feature", height=380, fmt_spec=".3f",
                title="Increase in error when the feature is shuffled")
-    fig.update_xaxes(range=[0, imp["importance"].max() * 1.12], automargin=True)
-    fig.update_layout(margin=dict(l=8, r=24, t=56, b=36))
     hchart(fig, key="ml_importance")
     st.caption("Permutation importance on the most recent test season (fixed random seed). It "
                "shows what the model uses to make its forecast, not what causes performance.")

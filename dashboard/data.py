@@ -42,9 +42,6 @@ theme.section("Coverage", "matches per calendar year")
 cov = run("coverage_by_year")
 fig = bar(cov, "year", "matches", color="competition", title="Matches per year",
           color_map=COMPETITION_COLORS, barmode="stack", height=340, labels=False)
-fig.update_xaxes(type="linear", dtick=2, automargin=True,
-                 range=[cov["year"].min() - 0.7, cov["year"].max() + 0.7])
-fig.update_layout(legend_title_text="", margin=dict(l=8, r=24, t=72, b=36))
 chart(fig, key="data_cov_year")
 
 seasons = run("coverage_by_season")

@@ -4,9 +4,9 @@ import plotly.express as px
 import streamlit as st
 
 from src.dashboard import theme
-from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters, donut,
-                                  empty_note, fmt, line, metric_row, player_name, player_picker,
-                                  run, scatter, style_fig, table)
+from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters,
+                                  empty_note, fmt, line, metric_row, player_picker, run, scatter,
+                                  share_bars, style_fig, table)
 
 theme.page_header("Batting", "Runs, tempo and consistency, split by competition and season.",
                   eyebrow="Analysis")
@@ -40,6 +40,9 @@ with tab_player:
                 chart(bar(by_comp, "competition", "strike_rate", color="competition",
                           color_map=COMPETITION_COLORS, title="Strike rate by competition"),
                       key="bat_comp_sr")
+            theme.chart_note(" · ".join(f"{r.competition}: {int(r.innings)} innings"
+                                        for r in by_comp.itertuples()),
+                             caveat="strike rate = runs per 100 balls")
 
             yearly = run("batting_by_year", pid, f)
             if len(yearly) > 1:
@@ -57,17 +60,21 @@ with tab_player:
             with c5:
                 dis = run("dismissal_types", pid, f)
                 if not dis.empty:
-                    chart(donut(dis, "dismissal_type", "count", title="How the innings end"),
-                          key="bat_dismissals")
+                    chart(share_bars(dis, "dismissal_type", "count",
+                                     title="How the innings end"), key="bat_dismissals")
+                    theme.chart_note(f"{int(dis['count'].sum())} dismissals",
+                                     caveat="not-outs are not counted")
             with c6:
                 inns = run("batting_innings", pid, f)
                 if not inns.empty:
-                    fig = px.histogram(inns, x="runs", nbins=20, title="Score distribution")
+                    fig = px.histogram(inns, x="runs", title="Score distribution")
+                    fig.update_traces(xbins=dict(start=0, size=10))
                     fig.update_traces(marker_color=theme.SERIES[0], marker_line_width=0,
                                       hovertemplate="%{x} runs<br><b>%{y} innings</b><extra></extra>")
                     fig.update_xaxes(title="Runs in the innings")
                     fig.update_yaxes(title="Innings")
                     chart(style_fig(fig, 330, legend=False), key="bat_hist")
+                    theme.chart_note(f"{len(inns)} innings", caveat="bins of 10 runs")
 
             theme.section("By competition")
             table(summary, {"competition": "Competition", "innings": "Inns", "runs": "Runs",

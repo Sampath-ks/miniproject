@@ -1,13 +1,12 @@
 """Feature 3 - Player comparison: statistics plus ML next-innings prediction."""
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from src.dashboard import theme
-from src.dashboard.common import (COMPETITION_LABELS, chart, current_filters, empty_note,
+from src.dashboard.common import (COMPETITION_LABELS, bar, chart, current_filters, empty_note,
                                   get_models, line, models_missing_note, player_name,
-                                  player_picker, run, style_fig, table)
+                                  player_picker, run, table)
 
 theme.page_header("Player comparison",
                   "Two players side by side across competitions, seasons and match phases, "
@@ -29,7 +28,7 @@ with c2:
 if a is None or b is None:
     st.stop()
 if a == b:
-    st.info("Pick two different players.")
+    theme.state("empty", "Pick two different players.")
     st.stop()
 
 name_a, name_b = player_name(a), player_name(b)
@@ -72,8 +71,9 @@ theme.versus(name_a, name_b, [
     {"label": label, "a": _num(ta.get(key)), "b": _num(tb.get(key)), "fmt": spec,
      "lower_better": lower, "neutral": neutral}
     for key, label, lower, spec, neutral in metrics])
-st.caption("The brighter value leads. Lower is better for economy, average and balls per wicket "
-           "when bowling, and for dot ball % when batting.")
+st.caption("The brighter value leads; when the two are within 2% neither is lit. Lower is "
+           "better for economy, average and balls per wicket when bowling, and for dot ball % "
+           "when batting. Innings is shown for context and is never lit.")
 
 both = pd.concat([sa.assign(player=name_a), sb.assign(player=name_b)])
 by_comp = both[both["competition"] != "All"]
@@ -87,14 +87,9 @@ c1, c2 = st.columns(2, gap="medium")
 for col, metric, title, k in ((c1, first_metric, first_title, "cmp_c1"),
                               (c2, second_metric, second_title, "cmp_c2")):
     with col:
-        fig = px.bar(by_comp, x="competition", y=metric, color="player", barmode="group",
-                     color_discrete_map=COLORS, text_auto=".3~f", title=title)
-        fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
-                          textfont=dict(color=theme.INK, size=12),
-                          hovertemplate="%{x}<br><b>%{y:,.2f}</b><extra>%{fullData.name}</extra>")
-        fig.update_xaxes(title=None)
-        fig.update_yaxes(title=None)
-        chart(style_fig(fig, 330), key=k)
+        fig = bar(by_comp, "competition", metric, color="player", color_map=COLORS,
+                  barmode="group", title=title, height=330)
+        chart(fig, key=k)
 
 theme.section("Over time and by phase")
 c3, c4 = st.columns(2, gap="medium")
@@ -108,15 +103,10 @@ with c4:
     phases = pd.concat([run(phase_q, a, f).assign(player=name_a),
                         run(phase_q, b, f).assign(player=name_b)])
     if not phases.empty:
-        fig = px.bar(phases, x="phase", y=phase_y, color="player", barmode="group",
-                     color_discrete_map=COLORS, text_auto=".1f", title=phase_title,
-                     category_orders={"phase": ["powerplay", "middle", "death"]})
-        fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
-                          textfont=dict(color=theme.INK, size=12),
-                          hovertemplate="%{x}<br><b>%{y:.2f}</b><extra>%{fullData.name}</extra>")
-        fig.update_xaxes(title=None)
-        fig.update_yaxes(title=None)
-        chart(style_fig(fig, 330), key="cmp_phase")
+        fig = bar(phases, "phase", phase_y, color="player", color_map=COLORS,
+                  barmode="group", title=phase_title, height=330, fmt_spec=".1f",
+                  category_orders={"phase": ["powerplay", "middle", "death"]})
+        chart(fig, key="cmp_phase")
 
 # ---------------------------------------------------------------------------
 # ML: predicted next innings
@@ -139,13 +129,7 @@ def _src(target: str) -> str:
     return "model" if bundle.used.get(target, "model") == "model" else "last-10 form"
 
 
-def _rng(name: str, lo, hi, digits: int) -> str:
-    if lo is None or hi is None or lo != lo or hi != hi:
-        return ""
-    return f"{name} {lo:.{digits}f}-{hi:.{digits}f}"
-
-
-ranges, range_what = [], ""
+ranges, range_what, range_digits = [], "", 0
 if role == "bat":
     preds = {}
     for pid_, nm in ((a, name_a), (b, name_b)):
@@ -165,9 +149,9 @@ if role == "bat":
             {"label": "Career runs per inns", "a": ra["career_rpi"], "b": rb["career_rpi"], "fmt": ".1f"},
             {"label": "Usual position", "a": pa_, "b": pb_, "fmt": ".0f", "neutral": True},
         ])
-        ranges = [_rng(name_a, ra["runs_low"], ra["runs_high"], 0),
-                  _rng(name_b, rb["runs_low"], rb["runs_high"], 0)]
-        range_what = "runs"
+        ranges = [(name_a, theme.PLAYER_A, ra["forecast_runs"], ra["runs_low"], ra["runs_high"]),
+                  (name_b, theme.PLAYER_B, rb["forecast_runs"], rb["runs_low"], rb["runs_high"])]
+        range_what, range_digits = "runs", 0
 else:
     pa_ = ml.predict_bowling(bundle, a, comp, inn)
     pb_ = ml.predict_bowling(bundle, b, comp, inn)
@@ -185,13 +169,21 @@ else:
             {"label": "Career economy", "a": pa_["career_econ"], "b": pb_["career_econ"], "fmt": ".2f",
              "lower_better": True},
         ])
-        ranges = [_rng(name_a, pa_["economy_low"], pa_["economy_high"], 1),
-                  _rng(name_b, pb_["economy_low"], pb_["economy_high"], 1)]
-        range_what = "economy"
+        ranges = [(name_a, theme.PLAYER_A, pa_["forecast_economy"], pa_["economy_low"],
+                   pa_["economy_high"]),
+                  (name_b, theme.PLAYER_B, pb_["forecast_economy"], pb_["economy_low"],
+                   pb_["economy_high"])]
+        range_what, range_digits = "economy", 1
 
-ranges = [r for r in ranges if r]
+ranges = [r for r in ranges if r[3] is not None and r[4] is not None
+          and r[3] == r[3] and r[4] == r[4]]
 if ranges:
-    st.markdown(f"**80% range for {range_what} in the next innings:** " + " · ".join(ranges))
+    st.markdown(f"**Forecast {range_what} with its 80% range**")
+    top = max(r[4] for r in ranges) * 1.08
+    for col, (nm, color, value, lo, hi) in zip(st.columns(len(ranges), gap="large"), ranges):
+        with col:
+            theme.html_block(theme.forecast(nm, value, lo, hi, unit=range_what,
+                                            digits=range_digits, color=color, scale_max=top))
 st.caption(
     "Forecasts, not guarantees: one T20 innings is very random, which is why the ranges are "
     "wide. Each forecast uses the ML model only where it beat the player's last-10-innings "

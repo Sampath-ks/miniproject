@@ -1,10 +1,10 @@
 """Overview: hero, dataset scale, leaders and what each page answers."""
 
-import plotly.express as px
 import streamlit as st
 
 from src.dashboard import theme
-from src.dashboard.common import COMPETITION_COLORS, chart, current_filters, fmt, hbar, hchart, run, table
+from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters, fmt, hbar,
+                                  hchart, open_player, player_picker, run, table)
 
 ov = run("overview")
 f = current_filters()
@@ -23,6 +23,16 @@ theme.tiles([
     ("Competitions", "3", "IPL · SMAT · T20I"),
 ], hero_size=True)
 
+theme.section("Find a player", "batting and bowling records")
+c_find, c_bat, c_bowl, _ = st.columns([1.4, 0.7, 0.7, 1.2], vertical_alignment="bottom")
+with c_find:
+    found = player_picker("Player", f, key="home_find")
+if found is not None:
+    if c_bat.button("Batting record", width="stretch"):
+        open_player("dashboard/batting.py", "bat_player", found)
+    if c_bowl.button("Bowling record", width="stretch"):
+        open_player("dashboard/bowling.py", "bowl_player", found)
+
 theme.section("Leaders", f"{', '.join(f.competitions)} · {f.year_from}–{f.year_to}")
 left, right = st.columns(2, gap="large")
 with left:
@@ -40,14 +50,8 @@ theme.section("Coverage")
 comps = run("competitions")
 c1, c2 = st.columns([1, 1.4], gap="large")
 with c1:
-    fig = px.bar(comps, x="code", y="matches", title="Matches by competition", text_auto=",")
-    fig.update_traces(marker_color=[COMPETITION_COLORS[c] for c in comps["code"]],
-                      marker_line_width=0, textposition="outside", cliponaxis=False,
-                      textfont=dict(color=theme.INK),
-                      hovertemplate="%{x}<br><b>%{y:,} matches</b><extra></extra>")
-    fig.update_xaxes(title=None)
-    fig.update_yaxes(title=None)
-    fig.update_layout(template="cricket", height=300, showlegend=False)
+    fig = bar(comps, "code", "matches", color="code", color_map=COMPETITION_COLORS,
+              title="Matches by competition", height=300, fmt_spec=",")
     chart(fig, key="home_comps")
 with c2:
     table(comps, {"code": "Code", "name": "Competition", "matches": "Matches",

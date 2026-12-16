@@ -3,8 +3,8 @@
 import streamlit as st
 
 from src.dashboard import theme
-from src.dashboard.common import (PHASE_COLORS, bar, chart, current_filters, donut, empty_note,
-                                  hbar, hchart, player_picker, run, table)
+from src.dashboard.common import (PHASE_COLORS, bar, chart, current_filters, empty_note, hbar,
+                                  hchart, player_picker, run, share_bars, table)
 
 theme.page_header("Match phases",
                   "Powerplay (overs 1-6), middle overs (7-15) and death (16-20). "
@@ -51,13 +51,14 @@ with tab_player:
                     chart(bar(df, "phase", metric, color="phase", color_map=PHASE_COLORS,
                               title=title, height=280, category_orders=ORDER),
                           key=f"ph_{role}_{metric}")
-            c3, c4 = st.columns([1, 1.6], gap="medium")
+            c3, _ = st.columns([1, 1], gap="medium")
             with c3:
-                chart(donut(df, "phase", share_col, title=f"Share of {share}",
-                            color_map=PHASE_COLORS), key=f"ph_{role}_share")
-            with c4:
-                theme.section("Numbers")
-                table(df, cols)
+                chart(share_bars(df, "phase", share_col, title=f"Share of {share}",
+                                 color_map=PHASE_COLORS, order=ORDER["phase"]),
+                      key=f"ph_{role}_share")
+                theme.chart_note(f"{int(df[share_col].sum()):,} {share}")
+            theme.section("Numbers")
+            table(df, cols)
 
 with tab_board:
     c1, c2, c3 = st.columns(3)

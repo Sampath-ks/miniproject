@@ -3,9 +3,9 @@
 import streamlit as st
 
 from src.dashboard import theme
-from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters, donut,
+from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters,
                                   empty_note, fmt, line, metric_row, player_picker, run,
-                                  scatter, table)
+                                  scatter, share_bars, table)
 
 theme.page_header("Bowling", "Wickets, economy and control, split by competition and season.",
                   eyebrow="Analysis")
@@ -39,6 +39,9 @@ with tab_player:
                 chart(bar(by_comp, "competition", "economy", color="competition",
                           color_map=COMPETITION_COLORS, title="Economy by competition"),
                       key="bowl_comp_econ")
+            theme.chart_note(" · ".join(f"{r.competition}: {int(r.innings)} innings"
+                                        for r in by_comp.itertuples()),
+                             caveat="economy = runs conceded per over")
 
             yearly = run("bowling_by_year", pid, f)
             if len(yearly) > 1:
@@ -56,8 +59,10 @@ with tab_player:
             with c5:
                 wk = run("wickets_by_type", pid, f)
                 if not wk.empty:
-                    chart(donut(wk, "wicket_type", "count", title="How the wickets come"),
-                          key="bowl_wkt_types")
+                    chart(share_bars(wk, "wicket_type", "count",
+                                     title="How the wickets come"), key="bowl_wkt_types")
+                    theme.chart_note(f"{int(wk['count'].sum())} wickets",
+                                     caveat="run outs are not credited to the bowler")
             with c6:
                 best = run("best_bowling", pid, f, 10)
                 best["figures"] = best["wickets"].astype(str) + "/" + best["runs"].astype(str)

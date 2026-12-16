@@ -32,7 +32,8 @@ if pid is not None:
 
     best = best_position(df, min_inns)
     if best is None:
-        st.warning(f"No position has {min_inns}+ innings with a dismissal. Lower the minimum.")
+        theme.state("empty", f"No position has {min_inns}+ innings with a dismissal. "
+                             "Lower the minimum.")
     else:
         most = df.sort_values("innings", ascending=False).iloc[0]
         bp, mp = int(best["position"]), int(most["position"])
@@ -43,8 +44,8 @@ if pid is not None:
             sub = f"Bats most often at the position with the highest impact so far, <b>number {bp}</b>."
         theme.big_number("Best historical batting position", f"#{bp}", sub)
         if int(best["innings"]) < LOW_SAMPLE_INNINGS:
-            st.warning(f"Small sample: this rests on {int(best['innings'])} innings at "
-                       f"number {bp}. Treat it as tentative.")
+            theme.state("warning", f"Small sample: this rests on {int(best['innings'])} innings "
+                                   f"at number {bp}. Treat it as tentative.")
         metric_row([("Average at #%d" % bp, fmt(best["average"])),
                     ("Strike rate at #%d" % bp, fmt(best["strike_rate"])),
                     ("Innings at #%d" % bp, int(best["innings"])),
@@ -79,7 +80,11 @@ is not used here (see Model report).
         fig.update_traces(marker_color=colors)
         chart(fig, key="pos_impact")
     with c4:
-        chart(bar(df, "pos_label", "innings", title="Innings by position"), key="pos_innings")
+        chart(bar(df, "pos_label", "innings", title="Innings by position", fmt_spec=","),
+              key="pos_innings")
+    theme.chart_note(f"{int(df['innings'].sum())} innings at {len(df)} positions",
+                     caveat="impact = average x strike rate / 100; highlighted bar = best "
+                            f"position with {min_inns}+ innings")
 
     chart(scatter(df, "average", "strike_rate", "innings", "pos_label", text="pos_label",
                   title="Average against strike rate by position (bubble size = innings)",

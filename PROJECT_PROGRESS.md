@@ -8,11 +8,62 @@ Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Audit: [PROJECT_AUDIT.md
 | 0. Audit and plan | Done, approved |
 | 1. Data correctness and provenance | Done, approved |
 | 2. ML evaluation rebuild | Done, approved |
-| 3. Design system | Done, awaiting review |
-| 4. Page redesign and chart fixes | Not started |
+| 3. Design system | Done, approved |
+| 4. Page redesign and chart fixes | Done, awaiting review |
 | 5. Features (profiles, explorer, form, heatmaps, CSV) | Not started |
 | 6. Performance, CI, refresh script | Not started |
 | 7. Tests and documentation | Not started |
+
+## Phase 4: chart fixes and page pass (17 December 2026)
+
+### Done
+
+- **Shared chart helpers** (`src/dashboard/common.py`) fixed once, so every page gets the fix:
+  - Years are a numeric axis with a tick every 1, 2 or 5 years, never rotated labels (B3).
+  - Axes size their margins to their labels (B4).
+  - Legends have no title and sit in their own row between the chart title and the plot; chart
+    titles are pinned to the top-left of the figure (B5).
+  - Value labels get 16% headroom above the longest bar, so "13,299" is no longer cut to "13,".
+  - Lines are straight segments between seasons (a curve invented values between seasons).
+  - Hover and label number formats are shared (`fmt_spec`), so counts no longer show as "1,243.00".
+- **Donuts replaced** by `share_bars`: ranked horizontal bars of percentages with the count on
+  hover; a long tail folds into "other"; match phases keep their fixed order and colours (B6, F4).
+- **Pages moved onto the helpers**: Overview coverage chart and Player comparison grouped bars
+  no longer build their own Plotly figures; Data and Model report page overrides were removed.
+- **Overview**: new "Find a player" search with buttons that open the player's batting or
+  bowling record (the target page's picker is set through `open_player`).
+- **Chart notes** (`theme.chart_note`) give the sample size and unit under the competition,
+  dismissal, wicket, score-distribution, phase-share and batting-position charts.
+- **Player comparison**: the 80% ranges are now drawn as range bars (`theme.forecast`), one per
+  player on a shared scale; the caption explains that differences under 2% are not lit.
+- **States**: remaining `st.warning` / `st.info` boxes use `theme.state` (text tag + colour).
+- **Tables**: missing values show "-" instead of "None" (`placeholder="-"`).
+- Match phases: the numbers table is full width (it was cut off beside the chart).
+
+### Verification
+
+- `tests/test_charts.py` (12 tests) for B3-B6: numeric year axis and tick step, automargin,
+  no legend title and a top margin that fits title + legend, label headroom, share bars (fold,
+  order, colours, sum to 100%), straight lines, and no donut helper left.
+- Full suite: 123 passed. AppTest: all 9 pages plus variants, 0 failures. The Overview to
+  Batting hand-off was checked with AppTest (picked player arrives on the Batting page).
+- Screenshots at 1440 (all pages), 820 (bowling) and 390 (home, compare, phases).
+- No horizontal overflow at 390 or 320 px on any page. (The Phase 3 check used wrong URLs for
+  Batter vs bowler and Batting position; both were re-checked with the right URLs and pass.)
+- Load times, headless Chrome against the local server (not the audit's method, so only a rough
+  comparison with its 9 s / 15 s): first chart on the first page 2.8-3.2 s cold, 0.7-1.7 s warm;
+  Batter vs bowler fully drawn in 1.4-1.7 s (A1, A2). Not yet measured on Community Cloud.
+
+### Not done in this phase (and why)
+
+- **Batter vs bowler matchup matrix**: moved to Phase 5 with the other heatmaps, which need the
+  same sample-size rules.
+- **Entrance animation on first load**: not added. Phase 3 removed all entrances; the remaining
+  motion is Plotly's 280 ms tween when data changes. Adding a reveal only because the plan listed
+  it would go against the "no animation for its own sake" rule; it can be added if wanted.
+- Reduced motion for Plotly's tween cannot be read server-side; the CSS has no motion left to gate.
+- Quality gate: the chart helpers still take more than 5 parameters (they mirror Plotly's keyword
+  style); optional arguments of the new helpers are keyword-only.
 
 ## Phase 3: design system (17 December 2026)
 

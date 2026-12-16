@@ -44,10 +44,10 @@ Screenshots of every page at 1440 px, plus Overview at 820 px and 390 px, were c
 |---|---|---|---|
 | B1 | **P0** | **Every India v Afghanistan T20I is missing**, so India T20I career totals are understated. | `grep -il afghanistan` over all 3,648 T20_MENS and 463 T20_MENS_WORLDCUP raw files finds **0** files. Kohli's T20I highest score shows as 113, but his widely reported career best, 122* v Afghanistan (Asia Cup 2022), is absent. The ingestion code does not filter Afghanistan: the matches are not in the raw files supplied. Whether Cricsheet itself has them is unverified. **Update (Phase 1, 2026-12-16):** a fresh download of Cricsheet's men's T20I archive (3,682 matches) contains 0 Afghanistan matches against any opponent. This is a source limitation; it is documented on the Data & methodology page and in `docs/data_refresh_2026-12-16.md`. |
 | B2 | P1 | **Phase batting averages miss 1,040 dismissals (3.9%).** `batting_by_phase` and `phase_leaderboard` count an out only when `player_dismissed_id = striker_id`, so non-striker run-outs are dropped. | `batting_stats` has 26,407 outs; the phase logic counts 25,367. 1,049 primary dismissals are of the non-striker. Head-to-head is unaffected, because only bowler wickets count there. |
-| B3 | P1 | **Year axes are unreadable:** tick labels are clipped to "202", "201". | Screenshots: Batting, Bowling, Player comparison. Years are plotted as rotated categories with an 8 px bottom margin. |
-| B4 | P1 | **Category labels clipped** at the bottom of bar charts ("IPL", "T20I", "powerplay" cut off). | Screenshots: Batting, Player comparison. Same margin cause. |
-| B5 | P1 | **Legend title "player" overlaps chart titles** on grouped and line charts. | Screenshot: Player comparison. |
-| B6 | P1 | **Donut legend labels truncated** ("caug", "bow", "run (…"). | Screenshot: Batting → "How the innings end". |
+| B3 | P1 | **Year axes are unreadable:** tick labels are clipped to "202", "201". | Screenshots: Batting, Bowling, Player comparison. Years are plotted as rotated categories with an 8 px bottom margin. **Fixed (Phase 4):** numeric year axis, tick every 1/2/5 years. |
+| B4 | P1 | **Category labels clipped** at the bottom of bar charts ("IPL", "T20I", "powerplay" cut off). | Screenshots: Batting, Player comparison. Same margin cause. **Fixed (Phase 4):** axis automargin in the shared helpers. |
+| B5 | P1 | **Legend title "player" overlaps chart titles** on grouped and line charts. | Screenshot: Player comparison. **Fixed (Phase 4):** legend titles removed; legend has its own row. |
+| B6 | P1 | **Donut legend labels truncated** ("caug", "bow", "run (…"). | Screenshot: Batting → "How the innings end". **Fixed (Phase 4):** donuts replaced by ranked share bars. |
 | B7 | P1 | **On phones the sidebar opens over the content** (390 px), hiding the page until it is closed. | Screenshot `home_mobile`. Caused by `initial_sidebar_state="expanded"` in `app.py`. |
 | B8 | P1 | **Small labels fail WCAG AA contrast**: tile and table labels in `INK_3 #6B7280` measure 3.78:1 on the surface (4.5:1 required). | Computed with the WCAG formula. |
 | B9 | P1 | **The "running" indicator is hidden** (`stStatusWidget` set to `visibility:hidden` in the last lag fix), so users get no feedback during a slow rerun. | `src/dashboard/theme.py`. |
@@ -58,8 +58,8 @@ Screenshots of every page at 1440 px, plus Overview at 820 px and 390 px, were c
 
 | ID | Pri | Finding | What to verify |
 |---|---|---|---|
-| A1 | P1 | Charts were not drawn about 9 s after the first navigation in headless Chrome. Later pages drew quickly, which suggests the Plotly bundle loads on first view. | Measure first-load chart time in a real browser (DevTools Performance). |
-| A2 | P2 | The Batter vs bowler page took about 15 s to finish rendering, although its queries take 10–20 ms. | Profile the browser side (scatter + two tables). |
+| A1 | P1 | Charts were not drawn about 9 s after the first navigation in headless Chrome. Later pages drew quickly, which suggests the Plotly bundle loads on first view. | Measure first-load chart time in a real browser (DevTools Performance). **Phase 4:** 2.8-3.2 s cold, 0.7-1.7 s warm (local, headless). |
+| A2 | P2 | The Batter vs bowler page took about 15 s to finish rendering, although its queries take 10–20 ms. | Profile the browser side (scatter + two tables). **Phase 4:** 1.4-1.7 s (local, headless). |
 | A3 | P2 | One cached SQLite connection is shared by all sessions. 8 threads × 30 queries gave **0 errors** but took 34.7 s, so concurrent users are serialised. | Load-test with concurrent sessions before changing it. |
 | A4 | P2 | The model load was verified on Python 3.13, not 3.14 (the cloud version). | Check whether the live logs show "Loading prediction models" on every restart. |
 
@@ -96,7 +96,7 @@ Judged against the brief's design principles and the Emil Kowalski animation sta
 | F1 | P1 | **Generic template look:** centred gradient hero, gold-on-black, every block in a rounded card, uppercase eyebrow labels on every page. This is the "AI dashboard" pattern the brief rules out. |
 | F2 | P1 | **Hierarchy comes from size, not structure:** a 5.4rem hero, 2.4rem page titles, and identical tile rows on every page. |
 | F3 | P2 | **Section headers are near-invisible**: 0.84rem grey "Season by season" over a rule, so pages read as a flat stack of cards. |
-| F4 | P2 | The donut is used for dismissal types; a ranked bar chart would be easier to read. |
+| F4 | P2 | The donut is used for dismissal types; a ranked bar chart would be easier to read. **Done (Phase 4).** |
 | F5 | P2 | **Brittle styling:** 10 `data-testid` selectors, 6 `data-baseweb` selectors, 1 `class*=` selector, and 12 `unsafe_allow_html` blocks. These can break on a Streamlit upgrade. |
 | F6 | P2 | **Motion issues:** tile and card entrances use 0.5–0.9 s keyframes (the standard is under 300 ms for UI), `.tile:hover` lift is not gated behind `(hover:hover)`, and the versus bars restart on every rerun. Reduced motion is respected. |
 | F7 | P3 | The "Deploy" button and menu appear in the local header (Streamlit default; not on Cloud). |

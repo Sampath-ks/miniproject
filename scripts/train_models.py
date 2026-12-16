@@ -24,9 +24,10 @@ REPORT_PATH = config.reports_dir / "ml_report.json"
 
 
 def _line(name: str, m: dict) -> str:
-    s = m.get("season", m)
-    return (f"    {name:<22} RMSE {m.get('innings_rmse', '-'):>7}  bias {m.get('bias', '-'):>7}  "
-            f"season MAE {s.get('mae', '-'):>7}  season rank corr {s.get('spearman', '-'):>6}")
+    s = m.get("season", {})
+    return (f"    {name:<10} MAE {m.get('innings_mae', '-'):>7}  RMSE {m.get('innings_rmse', '-'):>7}  "
+            f"bias {m.get('bias', '-'):>7}  pre-season MAE {s.get('pre_season_mae', '-'):>7} "
+            f"rank {s.get('pre_season_spearman', '-'):>6}  (in-season MAE {s.get('mae', '-'):>7})")
 
 
 def main() -> int:
@@ -44,15 +45,25 @@ def main() -> int:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(json.dumps(bundle.metrics, indent=2), encoding="utf-8")
 
-    split = bundle.metrics["split"]
-    print(f"Trained in {time.time() - start:.0f}s. Evaluation: train <= {split['train_until']}, "
-          f"test >= {split['test_from']} (players with {split['min_previous_innings']}+ prior innings)\n")
-    for target in ("batting_runs", "batting_strike_rate", "bowling_wickets", "bowling_economy"):
-        block = bundle.metrics[target]
-        print(f"  {target}  ({block['test_innings']} test innings)")
-        for name, m in block.items():
-            if isinstance(m, dict):
-                print(_line(name, m))
+    proto = bundle.metrics["protocol"]
+    print(f"Trained in {time.time() - start:.0f}s. Rolling-origin evaluation, test seasons "
+          f"{proto['test_seasons'][0]}-{proto['test_seasons'][-1]} "
+          f"(players with {proto['min_previous_innings']}+ prior innings), pooled:\n")
+    for target, block in bundle.metrics["targets"].items():
+        print(f"  {target}  ({block['pooled']['model']['n']} test innings)")
+        for name, m in block["pooled"].items():
+            print(_line(name, m))
+        d = block["decision"]
+        print(f"    -> dashboard uses: {d['used']}  ({d['metric']}: model {d['model_error']}"
+              f" v last-10 {d['last10_error']})")
+        iv = block.get("intervals")
+        if iv:
+            for k in ("model", "last10"):
+                if k in iv:
+                    print(f"    80% range [{k}]: coverage {iv[k]['coverage']:.1%}, "
+                          f"mean width {iv[k]['mean_width']}")
+            print(f"    range shown on dashboard: {iv['shipped']}")
+        print()
     pos = bundle.metrics["best_position"]
     print(f"\n  best_position experiment ({pos['players_with_2plus_positions']} held-out players)")
     print(f"    model picks actual best position:    {pos['top1_accuracy_model']:.1%}")

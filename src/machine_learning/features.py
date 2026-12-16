@@ -12,7 +12,7 @@ so a player with two innings is not treated as averaging 80.
 from __future__ import annotations
 
 import sqlite3
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -106,15 +106,30 @@ def _match_totals(df: pd.DataFrame, runs: str, balls: str) -> pd.DataFrame:
               .sort_values(["competition", "date", "match_id"]))
 
 
-def environment_by_match(df: pd.DataFrame, runs: str, balls: str) -> pd.Series:
-    """League runs per ball over the previous ENV_MATCHES matches of the same
-    competition (earlier matches only), indexed by match_id."""
-    m = _match_totals(df, runs, balls)
+def environment_by_match(df: pd.DataFrame, runs: str, balls: str,
+                         default: Optional[float] = None) -> pd.Series:
+    """League runs per ball before each match, per competition, indexed by match_id.
+
+    Uses the previous ENV_MATCHES matches of the same competition played on an
+    *earlier date*: matches on the same day never inform each other, whatever
+    their match ids. Until a competition has 10 earlier matches it falls back to
+    all of its earlier matches, and for its very first date to ``default`` (pass
+    a prior computed from training data only). Without a default, that first
+    date falls back to the average of all rows in ``df``.
+    """
+    m = _match_totals(df, runs, balls).reset_index(drop=True)
     g = m.groupby("competition")
-    r = g[runs].transform(lambda s: s.shift(1).rolling(ENV_MATCHES, min_periods=10).sum())
-    b = g[balls].transform(lambda s: s.shift(1).rolling(ENV_MATCHES, min_periods=10).sum())
-    overall = m[runs].sum() / max(m[balls].sum(), 1)
-    return pd.Series((r / b).fillna(overall).values, index=m["match_id"].values)
+    r_win = g[runs].transform(lambda s: s.shift(1).rolling(ENV_MATCHES, min_periods=10).sum())
+    b_win = g[balls].transform(lambda s: s.shift(1).rolling(ENV_MATCHES, min_periods=10).sum())
+    r_all = g[runs].transform(lambda s: s.shift(1).cumsum())
+    b_all = g[balls].transform(lambda s: s.shift(1).cumsum())
+    env = (r_win / b_win).fillna(r_all / b_all.replace(0, np.nan))
+    # every match of a day takes the value of that day's first match, which
+    # only saw earlier dates
+    env = env.groupby([m["competition"], m["date"]]).transform(lambda s: s.iloc[0])
+    if default is None:
+        default = m[runs].sum() / max(m[balls].sum(), 1)
+    return pd.Series(env.fillna(default).values, index=m["match_id"].values)
 
 
 def latest_environment(df: pd.DataFrame, runs: str, balls: str) -> Dict[str, float]:
@@ -191,12 +206,12 @@ BOWL_STATE_COLS = ["legal_balls", "runs_conceded", "wickets", "dots"]
 
 def batting_training_frame(df: pd.DataFrame, pri: Dict[str, float]) -> pd.DataFrame:
     frame = _batting_features(df, _state(df, BAT_STATE_COLS, shift=True), pri)
-    return _with_env(frame, environment_by_match(df, "runs", "balls_faced"))
+    return _with_env(frame, environment_by_match(df, "runs", "balls_faced", pri["rpb"]))
 
 
 def bowling_training_frame(df: pd.DataFrame, pri: Dict[str, float]) -> pd.DataFrame:
     frame = _bowling_features(df, _state(df, BOWL_STATE_COLS, shift=True), pri)
-    return _with_env(frame, environment_by_match(df, "runs_conceded", "legal_balls"))
+    return _with_env(frame, environment_by_match(df, "runs_conceded", "legal_balls", pri["rpb"]))
 
 
 # ---------------------------------------------------------------------------

@@ -43,6 +43,7 @@ pages = {
         st.Page(PAGES / "positions.py", title="Batting position"),
     ],
     "Machine learning": [st.Page(PAGES / "models.py", title="Model report")],
+    "Reference": [st.Page(PAGES / "data.py", title="Data & methodology")],
 }
 
 theme.sidebar_brand()

@@ -90,8 +90,11 @@ def sidebar_filters() -> Filters:
         years = st.slider("Seasons (year)", lo, hi, (lo, hi), key="flt_years")
         indian = st.toggle("Indian players only", value=True, key="flt_indian",
                            help="Players who played SMAT or represented India in a T20I.")
-        st.caption("Ball-by-ball data from Cricsheet. Matches involving Afghanistan are not "
-                   "in the source.")
+        meta = run("meta")
+        updated = meta.get("downloaded_on")
+        st.caption(f"Ball-by-ball data from Cricsheet"
+                   f"{f', updated {updated}' if updated else ''}. Some matches are missing "
+                   f"from the source; see Data & methodology.")
     f = Filters(competitions=tuple(comps) or tuple(COMPETITION_LABELS),
                 year_from=years[0], year_to=years[1], indian_only=indian)
     st.session_state["filters"] = f

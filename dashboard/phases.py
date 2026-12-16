@@ -8,7 +8,8 @@ from src.dashboard.common import (PHASE_COLORS, bar, chart, current_filters, don
 
 theme.page_header("Match phases",
                   "Powerplay (overs 1-6), middle overs (7-15) and death (16-20). "
-                  "Super overs are excluded.", eyebrow="Analysis")
+                  "Super overs are excluded. In rain-shortened matches the phases are "
+                  "approximate (see Data & methodology).", eyebrow="Analysis")
 f = current_filters()
 ORDER = {"phase": ["powerplay", "middle", "death"]}
 

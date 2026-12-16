@@ -1,4 +1,5 @@
-"""Feature 6 - Best batting position (historical recommendation; ML tested and reported)."""
+"""Feature 6 - Best historical batting position (a description of past results; the ML
+experiment that tried to predict it is reported on the Model report page)."""
 
 import streamlit as st
 
@@ -9,9 +10,11 @@ from src.dashboard.common import (bar, chart, current_filters, empty_note, fmt, 
                                   scatter, table)
 
 theme.page_header("Batting position",
-                  "Where in the order a batter performs best. Position is the order in which "
-                  "the batter came to the crease, reconstructed from ball-by-ball data.",
+                  "Where in the order a batter has performed best so far. Position is the order "
+                  "in which the batter came to the crease, reconstructed from ball-by-ball data.",
                   eyebrow="Analysis")
+
+LOW_SAMPLE_INNINGS = 15   # below this, the position ranking is flagged as tentative
 f = current_filters()
 
 c1, c2, _ = st.columns([1, 1, 1])
@@ -37,12 +40,35 @@ if pid is not None:
             sub = (f"Highest impact at <b>number {bp}</b>, though most innings have come at "
                    f"<b>number {mp}</b>.")
         else:
-            sub = f"Already bats most often at the strongest position, <b>number {bp}</b>."
-        theme.big_number("Best batting position", f"#{bp}", sub)
+            sub = f"Bats most often at the position with the highest impact so far, <b>number {bp}</b>."
+        theme.big_number("Best historical batting position", f"#{bp}", sub)
+        if int(best["innings"]) < LOW_SAMPLE_INNINGS:
+            st.warning(f"Small sample: this rests on {int(best['innings'])} innings at "
+                       f"number {bp}. Treat it as tentative.")
         metric_row([("Average at #%d" % bp, fmt(best["average"])),
                     ("Strike rate at #%d" % bp, fmt(best["strike_rate"])),
                     ("Innings at #%d" % bp, int(best["innings"])),
                     ("Impact", fmt(best["impact"]), "average x strike rate / 100")])
+
+    with st.expander("How this is worked out, and its limits"):
+        st.markdown(
+            f"""
+**Impact = batting average × strike rate ÷ 100**: the runs a batter tends to make per
+dismissal, weighted by how quickly they make them. Positions with fewer innings than the
+minimum set above, or with no dismissal (so no average), are not ranked.
+
+This describes **what has happened**, not what is optimal next time:
+- A batter moved down the order often comes in with few overs left, so a lower average
+  there can reflect the situation rather than ability.
+- Positions are not assigned at random: a batter is usually sent in where the team expects
+  them to do well.
+- Opposition, venue and match situation are not taken into account.
+- Positions with few innings are noisy; below {LOW_SAMPLE_INNINGS} innings the result is
+  flagged as tentative.
+
+A model that tried to predict a batter's best position did not beat simple baselines, so it
+is not used here (see Model report).
+""")
 
     df["pos_label"] = "#" + df["position"].astype(int).astype(str)
     c3, c4 = st.columns(2, gap="medium")

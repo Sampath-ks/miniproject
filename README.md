@@ -151,30 +151,32 @@ Spot checks against official records: IPL career wickets to 2025 (Chahal 221, Bh
 
 ### Machine learning
 
-Train after building the database (about 1-2 minutes); writes `data/processed/models/performance.joblib` and `reports/ml_report.json`:
+Train after building the database (about 3 minutes); writes `data/processed/models/performance.joblib` and `reports/ml_report.json`:
 
 ```powershell
 python scripts/train_models.py
 ```
 
-**Performance prediction (used on the Player comparison page).** Gradient-boosted trees predict a player's *expected* runs and strike rate (batters) or wickets and economy (bowlers) in their next innings. Features use only earlier innings (no leakage): smoothed career averages, last-10 form, batting position, competition, batting first/chasing and the league's recent scoring level. Runs and economy are modelled relative to that scoring level, so rising T20 scores do not bias the model. The output is blended 50/50 with last-10 form (weight chosen on a validation season).
+**Next-innings forecasts (used on the Player comparison page).** Gradient-boosted trees forecast a player's runs and strike rate (batters) or wickets and economy (bowlers) in their next innings. Features use only earlier innings: smoothed career averages, last-10 form, batting position, competition, batting first/chasing and the league's recent scoring level. Runs and economy are modelled relative to that scoring level, so rising T20 scores do not bias the model. The output is blended 50/50 with last-10 form.
 
-Tested on unseen 2023+ seasons (trained up to 2022), the model beats the player's career average on every target:
+**How it is tested.** Rolling origin: for each season from 2020 to 2026, everything is fitted on earlier seasons only and scored on that season, against six baselines (league average, career average, raw last-5 and last-10 form, smoothed last-10 form, the model without the blend). The headline measure is the *pre-season* error: the forecast made before a player's first innings of a season, against that season's actual average. (Averaging every in-season forecast instead favours short form windows, because late in a season they consist of that season's own innings; see the Model report page.)
 
-| Target | Per-innings RMSE (model / career avg) | Season ranking corr. (model / career avg) |
-|---|---|---|
-| Runs | 21.67 / 21.89 | 0.84 / 0.74 |
-| Strike rate | 52.4 / 53.1 | 0.70 / 0.52 |
-| Wickets | 1.023 / 1.027 | 0.61 / 0.50 |
-| Economy | 3.12 / 3.27 | 0.67 / 0.55 |
+Pooled over 2020-2026, pre-season error (lower is better):
 
-Single-innings errors stay large for every method, because one T20 innings is very random. The predictions are expected values, not guarantees.
+| Target | ML model | Raw last-10 form | Career average |
+|---|---|---|---|
+| Runs per innings | 6.35 | 7.69 | 6.60 |
+| Strike rate | 20.3 | 24.3 | 20.0 |
+| Wickets per innings | 0.318 | 0.398 | 0.318 |
+| Economy | 1.05 | 1.25 | 1.19 |
+
+The model beats raw last-10 form on all four targets in every one of the seven test seasons, so the dashboard uses it for all four. It beats the career average for runs and economy, but not for strike rate or wickets. Runs and economy forecasts come with an 80% range, calibrated on the previous season and checked on the next (78.8% and 78.4% coverage). Wickets have no range: with mostly 0 or 1 wickets per innings, no range lands near 80%. The test seasons were looked at during development, so these scores are somewhat optimistic; the modelling choices were locked on 2026-12-16, and the next season added will be the first true holdout. Numbers are from the 2026-12-16 data; the Model report page always shows the current ones.
 
 **Best batting position (tested, not used).** A style-based model (strike rate, boundary %, dot %, six share, balls per dismissal → relative impact at each position) was evaluated on 229 held-out players. It picked their actual best position 30% of the time, against 41.5% for "the position they bat at most" and 37% for random choice. Because it does not beat simple baselines, the dashboard uses the historical recommendation and reports this result on the Model report page.
 
 ### Deploying online (Streamlit Community Cloud)
 
-The raw data is not in the repository, so `deploy/` holds a gzip-compressed copy of the database (19 MB) and the trained model. On first start the app unpacks them into `data/processed/` (a few seconds). If the model cannot be loaded on the server, the app retrains it from the database once (about 30 seconds).
+The raw data is not in the repository, so `deploy/` holds a gzip-compressed copy of the database (20 MB) and the trained model. On first start the app unpacks them into `data/processed/` (a few seconds). If the model cannot be loaded on the server, the app retrains it from the database once (a few minutes).
 
 1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
 2. **Create app** → repository `Sampath-ks/miniproject`, branch `main`, main file `app.py`.

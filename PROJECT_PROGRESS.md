@@ -6,13 +6,82 @@ Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Audit: [PROJECT_AUDIT.md
 | Phase | Status |
 |---|---|
 | 0. Audit and plan | Done, approved |
-| 1. Data correctness and provenance | Done, awaiting review |
-| 2. ML evaluation rebuild | Not started |
+| 1. Data correctness and provenance | Done, approved |
+| 2. ML evaluation rebuild | Done, awaiting review |
 | 3. Design system | Not started |
 | 4. Page redesign and chart fixes | Not started |
 | 5. Features (profiles, explorer, form, heatmaps, CSV) | Not started |
 | 6. Performance, CI, refresh script | Not started |
 | 7. Tests and documentation | Not started |
+
+## Phase 2: ML evaluation rebuild (16 December 2026)
+
+### Key finding: the season-level metric was biased
+
+The audit (M1) concluded that last-10 form beats the model at season level. That comparison averaged every forecast made *during* a season against the season's actual average. Late in a season, a form window consists mostly of that season's own innings, so short windows look good. Raw last-5 form scored best on that metric, but worst per innings and worst pre-season.
+
+The fix is to score the *pre-season* forecast: the one made before a player's first innings of the season, against that season's actual average. Measured this way, the ranking reverses.
+
+The decision rule had been fixed in advance on the biased metric. It was switched to the pre-season metric **with your approval**, after the first run and before any result was used. The Model report page and `evaluation.py` record this history.
+
+### Results (rolling origin, test seasons 2020-2026, pooled)
+
+| Target | Pre-season error: model / raw last-10 / career | Model beats last-10 in | Dashboard shows | 80% range |
+|---|---|---|---|---|
+| Runs per innings | 6.35 / 7.69 / 6.60 | 7 of 7 seasons | model | shown, 78.8% coverage |
+| Strike rate | 20.3 / 24.3 / 20.0 | 7 of 7 | model | not offered |
+| Wickets per innings | 0.318 / 0.398 / 0.318 | 7 of 7 | model | not shown (87.3%, too discrete) |
+| Economy | 1.05 / 1.25 / 1.19 | 7 of 7 | model | shown, 78.4% coverage |
+
+Per innings, the model also has lower MAE and RMSE than raw last-10 form on every target.
+
+Stated openly on the Model report page:
+- The model is **not better than the career average** for strike rate or wickets.
+- The **model alone** scored slightly better than the 50/50 blend on all four targets. The blend weight was not re-tuned on these seasons; it will be re-checked on the first new season.
+- These seasons were seen during development. The design is locked as of 2026-12-16, and the first season after 2026-12-06 is the first true holdout.
+
+### Done
+
+- **Rolling-origin evaluation** (`src/machine_learning/evaluation.py`):
+  - For each season Y, everything is fitted on seasons ≤ Y and scored on Y+1.
+  - Seven methods per target: model (blended), model alone, league average, career average, raw last-5, raw last-10, smoothed last-10.
+  - Metrics: MAE, RMSE, bias, pre-season and in-season season-level error and ranking, all with n. Per-season and pooled.
+- **Prediction intervals** (`intervals.py`):
+  - Chronological calibration: ranges are learned from the previous season's forecasts, binned by forecast size, and scored on the next season.
+  - They handle tied counts (wickets).
+  - A range is shipped only if its coverage is within ±5 points of 80%.
+- **Decision rule in code:** the dashboard shows the model only for targets where it beat raw last-10 form; otherwise it shows form and says so. Today that means the model for all 4 targets.
+- **Leakage fix (M6):** matches on the same day no longer inform each other's scoring level, and a competition's first date uses a training-period prior instead of an all-data average.
+- **Permutation importance** on the most recent test season, with a fixed seed. Batting position dominates the runs model.
+- **Bundle metadata:** training time, data build date and download date, last match, the date choices were locked, and Python/scikit-learn/numpy/pandas versions. Model version is now 6.
+- **Model report page rebuilt:**
+  - The decision table.
+  - Per-target error by season and pooled tables.
+  - Range reliability.
+  - Importance.
+  - Generated notes on the career-average and blend findings.
+  - The limits callout.
+  - Fixed the clipped-chart bugs on this page.
+- **Player comparison:** forecasts name their method and show 80% ranges for runs (batting) and economy (bowling).
+- **README ML section** corrected. It wrongly said "tested on 2023+" and "beats the career average on every target".
+- **Frozen v5 baseline** at `data/processed/models/models_v5.joblib`. It loads, and its predictions under the new code are identical to the old code's for 50 sample players.
+- **`deploy/` repackaged** with the v6 model.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| pytest | 70 passed (59 before; new tests for folds, raw windows, the pre-season metric, environment leakage, intervals, forecast selection, metadata and the deployed artifact) |
+| AppTest, all 9 pages plus control interactions | 0 exceptions |
+| Model report and comparison pages | screenshots reviewed at 1440 px |
+| Frozen v5 predictions under the new code | identical for 50 players |
+| Quality gates (verify-quality, verify-change) | pass; the long-function and naming warnings in new code were fixed |
+
+### Notes for later phases
+
+- Retraining now takes about 3 minutes, because the rolling evaluation runs 8 folds. The cloud only retrains if the deployed model can't be loaded.
+- The chart-helper bugs on the other pages (legend titles overlapping chart titles, clipped axes) remain for Phase 4. This page has local fixes that Phase 4 should fold into the shared helpers.
+- `reports/ml_report.json` is gitignored; the same report is stored inside the model bundle.
 
 ## Phase 1: data correctness and provenance (16 December 2026)
 

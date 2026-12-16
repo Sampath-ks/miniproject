@@ -21,6 +21,7 @@ htmlcov/
 # Keep directories tracked via .gitkeep but ignore large data files
 data/raw/*
 !data/raw/.gitkeep
+data/raw_archive_*/
 data/processed/*
 !data/processed/.gitkeep
 

@@ -135,6 +135,17 @@ comp = c1.selectbox("Competition", ["IPL", "T20I", "SMAT"], key=f"ml_comp_{role}
 inn = c2.segmented_control("Innings", [1, 2], default=1, key=f"ml_inn_{role}",
                            format_func=lambda i: "Batting first" if i == 1 else "Chasing") or 1
 
+def _src(target: str) -> str:
+    return "model" if bundle.used.get(target, "model") == "model" else "last-10 form"
+
+
+def _rng(name: str, lo, hi, digits: int) -> str:
+    if lo is None or hi is None or lo != lo or hi != hi:
+        return ""
+    return f"{name} {lo:.{digits}f}-{hi:.{digits}f}"
+
+
+ranges, range_what = [], ""
 if role == "bat":
     preds = {}
     for pid_, nm in ((a, name_a), (b, name_b)):
@@ -146,35 +157,46 @@ if role == "bat":
     if len(preds) == 2:
         (pa_, ra), (pb_, rb) = preds[name_a], preds[name_b]
         theme.versus(name_a, name_b, [
-            {"label": "Expected runs", "a": ra["expected_runs"], "b": rb["expected_runs"], "fmt": ".1f"},
-            {"label": "Expected strike rate", "a": ra["expected_sr"], "b": rb["expected_sr"], "fmt": ".1f"},
-            {"label": "Last 10 innings avg", "a": ra["form_rpi"], "b": rb["form_rpi"], "fmt": ".1f"},
+            {"label": f"Forecast runs ({_src('batting_runs')})", "a": ra["forecast_runs"],
+             "b": rb["forecast_runs"], "fmt": ".1f"},
+            {"label": f"Forecast strike rate ({_src('batting_strike_rate')})",
+             "a": ra["forecast_sr"], "b": rb["forecast_sr"], "fmt": ".1f"},
+            {"label": "Last 10 innings avg", "a": ra["last10_runs"], "b": rb["last10_runs"], "fmt": ".1f"},
             {"label": "Career runs per inns", "a": ra["career_rpi"], "b": rb["career_rpi"], "fmt": ".1f"},
             {"label": "Usual position", "a": pa_, "b": pb_, "fmt": ".0f", "neutral": True},
         ])
-    m = bundle.metrics.get("batting_runs", {}).get("model", {})
+        ranges = [_rng(name_a, ra["runs_low"], ra["runs_high"], 0),
+                  _rng(name_b, rb["runs_low"], rb["runs_high"], 0)]
+        range_what = "runs"
 else:
     pa_ = ml.predict_bowling(bundle, a, comp, inn)
     pb_ = ml.predict_bowling(bundle, b, comp, inn)
     if pa_ and pb_:
         theme.versus(name_a, name_b, [
-            {"label": "Expected wickets", "a": pa_["expected_wickets"], "b": pb_["expected_wickets"], "fmt": ".2f"},
-            {"label": "Expected economy", "a": pa_["expected_economy"], "b": pb_["expected_economy"],
+            {"label": f"Forecast wickets ({_src('bowling_wickets')})",
+             "a": pa_["forecast_wickets"], "b": pb_["forecast_wickets"], "fmt": ".2f"},
+            {"label": f"Forecast economy ({_src('bowling_economy')})",
+             "a": pa_["forecast_economy"], "b": pb_["forecast_economy"],
              "fmt": ".2f", "lower_better": True},
-            {"label": "Last 10 wkts per inns", "a": pa_["form_wpi"], "b": pb_["form_wpi"], "fmt": ".2f"},
-            {"label": "Last 10 economy", "a": pa_["form_econ"], "b": pb_["form_econ"], "fmt": ".2f",
-             "lower_better": True},
+            {"label": "Last 10 wkts per inns", "a": pa_["last10_wickets"], "b": pb_["last10_wickets"],
+             "fmt": ".2f"},
+            {"label": "Last 10 economy", "a": pa_["last10_economy"], "b": pb_["last10_economy"],
+             "fmt": ".2f", "lower_better": True},
             {"label": "Career economy", "a": pa_["career_econ"], "b": pb_["career_econ"], "fmt": ".2f",
              "lower_better": True},
         ])
-    m = bundle.metrics.get("bowling_economy", {}).get("model", {})
+        ranges = [_rng(name_a, pa_["economy_low"], pa_["economy_high"], 1),
+                  _rng(name_b, pb_["economy_low"], pb_["economy_high"], 1)]
+        range_what = "economy"
 
-season = m.get("season", {})
+ranges = [r for r in ranges if r]
+if ranges:
+    st.markdown(f"**80% range for {range_what} in the next innings:** " + " · ".join(ranges))
 st.caption(
-    "Expected values, not guarantees: a single T20 innings is highly random. Gradient-boosted "
-    "model on career record, recent form, position, competition and the league's current scoring "
-    f"level, blended 50/50 with last-10 form. Season-ranking correlation on unseen 2023+ seasons: "
-    f"{season.get('spearman', '-')}. Full accuracy figures are on the Model report page.")
+    "Forecasts, not guarantees: one T20 innings is very random, which is why the ranges are "
+    "wide. Each forecast uses the ML model only where it beat the player's last-10-innings "
+    "form when tested season by season; otherwise it shows that form. The Model report page "
+    "has the full test results.")
 
 with st.expander("Full tables"):
     st.markdown(f"**{name_a}**")

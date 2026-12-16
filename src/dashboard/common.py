@@ -29,7 +29,7 @@ def get_conn() -> sqlite3.Connection:
     return conn
 
 
-@st.cache_resource(show_spinner="Loading prediction models (first start can take ~2 minutes)...")
+@st.cache_resource(show_spinner="Loading prediction models (first start can take a few minutes)...")
 def get_models():
     """The trained ModelBundle.
 

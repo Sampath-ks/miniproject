@@ -109,12 +109,16 @@ def player_picker(label: str, f: Filters, role: str = "any", default: Optional[s
     """Searchable player selectbox; returns player_id (or None if no players)."""
     df = run("players", f, role)
     if df.empty:
-        st.warning("No players match the current filters.")
+        theme.state("empty", "No players match the current filters.")
         return None
     ids = df["player_id"].tolist()
     names = dict(zip(df["player_id"], df["name"]))
     index = 0
-    if key and st.session_state.get(key) in names:
+    goto = st.session_state.pop(f"{key}__goto", None) if key else None
+    if goto in names:   # sent here from another page (e.g. the Overview player search)
+        st.session_state.pop(key, None)
+        index = ids.index(goto)
+    elif key and st.session_state.get(key) in names:
         index = ids.index(st.session_state[key])
     elif default:
         match = df.index[df["name"] == default]
@@ -122,6 +126,12 @@ def player_picker(label: str, f: Filters, role: str = "any", default: Optional[s
             index = int(match[0])
     return st.selectbox(label, ids, index=index, format_func=names.get, key=key,
                         help="Type to search. Ordered by number of innings.")
+
+
+def open_player(page: str, key: str, player_id: int) -> None:
+    """Switch to ``page`` with its player picker (``key``) set to ``player_id``."""
+    st.session_state[f"{key}__goto"] = player_id
+    st.switch_page(page)
 
 
 def player_name(player_id: int) -> str:
@@ -146,25 +156,63 @@ def metric_row(items: list[tuple]) -> None:
     theme.tiles([(i[0], i[1] if isinstance(i[1], str) else fmt(i[1]), *i[2:]) for i in items])
 
 
+HEADROOM = 1.16   # space above the tallest bar for its value label
+
+
 def style_fig(fig, height: int = 340, hover: str = "closest", legend: bool = True):
-    fig.update_layout(template="cricket", height=height, hovermode=hover, showlegend=legend)
+    """Apply the house template. The title sits in the top margin and the legend
+    (no title) sits between the title and the plot, so the two never overlap."""
+    fig.update_layout(template="cricket", height=height, hovermode=hover, showlegend=legend,
+                      legend_title_text="",
+                      margin=dict(l=8, r=16, t=76 if legend else 52, b=8))
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
     return fig
+
+
+def _is_year(s: pd.Series) -> bool:
+    return s.name == "year" or (s.dtype.kind in "iu" and s.between(1900, 2100).all())
+
+
+def year_axis(fig, years: pd.Series) -> None:
+    """Years as numbers on a linear axis, never rotated: a tick every 1, 2 or 5 years."""
+    lo, hi = int(years.min()), int(years.max())
+    span = hi - lo
+    step = 1 if span <= 7 else 2 if span <= 14 else 5
+    fig.update_xaxes(type="linear", tickformat="d", dtick=step, tick0=lo - lo % step,
+                     range=[lo - 0.6, hi + 0.6])
+
+
+def _headroom(fig, axis: str, values: pd.Series) -> None:
+    top = pd.to_numeric(values, errors="coerce").max()
+    if pd.notna(top) and top > 0:
+        (fig.update_yaxes if axis == "y" else fig.update_xaxes)(range=[0, top * HEADROOM])
 
 
 def bar(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: str = "",
         color_map: Optional[dict] = None, height: int = 320, labels: bool = True,
-        y_title: Optional[str] = None, **kw):
-    """Vertical bars: one colour for a single series, entity colours otherwise."""
+        y_title: Optional[str] = None, fmt_spec: str = ",.2~f", **kw):
+    """Vertical bars: one colour for a single series, entity colours otherwise.
+    Grouped or stacked bars pass ``barmode``. Value labels get headroom above the
+    tallest bar; a year column becomes a numeric axis."""
     fig = px.bar(df, x=x, y=y, color=color, title=title, color_discrete_map=color_map or {},
-                 text_auto=".3~f" if labels else False, **kw)
+                 text_auto=fmt_spec if labels else False, **kw)
     if color is None:
         fig.update_traces(marker_color=theme.SERIES[0])
+    series = color is not None and color != x
+    extra = "%{fullData.name}" if series else ""
     fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
                       textfont=dict(color=theme.INK, size=12),
-                      hovertemplate=f"%{{x}}<br><b>%{{y:,.2f}}</b><extra></extra>")
-    fig.update_xaxes(title=None, type="category")
+                      hovertemplate=f"%{{x}}<br><b>%{{y:{fmt_spec}}}</b><extra>{extra}</extra>")
+    if _is_year(df[x]):
+        year_axis(fig, df[x])
+    else:
+        fig.update_xaxes(type="category")
+    fig.update_xaxes(title=None)
     fig.update_yaxes(title=y_title)
-    return style_fig(fig, height, legend=color is not None and color != x)
+    if labels and kw.get("barmode") != "stack":
+        _headroom(fig, "y", df[y])
+    return style_fig(fig, height, legend=series)
 
 
 def hbar(df: pd.DataFrame, x: str, y: str, title: str = "", height: int = 420,
@@ -178,43 +226,56 @@ def hbar(df: pd.DataFrame, x: str, y: str, title: str = "", height: int = 420,
                       hovertemplate=f"%{{y}}<br><b>%{{x:{fmt_spec}}}</b><extra></extra>")
     fig.update_xaxes(title=None, showgrid=True, gridcolor=theme.GRID)
     fig.update_yaxes(title=None, gridcolor="rgba(0,0,0,0)", autorange="reversed")
+    _headroom(fig, "x", df[x])
     return style_fig(fig, height, legend=False)
+
+
+def share_bars(df: pd.DataFrame, names: str, values: str, *, title: str = "",
+               color_map: Optional[dict] = None, order: Optional[list] = None,
+               max_rows: int = 6):
+    """Part-to-whole as ranked horizontal bars of percentages (replaces donuts):
+    largest first unless ``order`` is given; the tail folds into 'other'."""
+    d = df[[names, values]].copy()
+    if order:
+        d = d.set_index(names).reindex([o for o in order if o in set(d[names])]).reset_index()
+    else:
+        d = d.sort_values(values, ascending=False)
+        if len(d) > max_rows:
+            head, tail = d.iloc[:max_rows - 1], d.iloc[max_rows - 1:]
+            d = pd.concat([head, pd.DataFrame({names: ["other"], values: [tail[values].sum()]})])
+    total = d[values].sum() or 1
+    d["share"] = 100 * d[values] / total
+    colors = [theme.MUTED_MARK if n == "other" else
+              (color_map or {}).get(n, theme.SERIES[0]) for n in d[names]]
+    fig = px.bar(d, x="share", y=names, orientation="h", title=title, custom_data=[values],
+                 text=[f"{v:.0f}%" for v in d["share"]])
+    fig.update_traces(marker_color=colors, marker_line_width=0, textposition="outside",
+                      cliponaxis=False, textfont=dict(color=theme.INK, size=12),
+                      hovertemplate="%{y}<br><b>%{customdata[0]:,}</b> (%{x:.1f}%)<extra></extra>")
+    fig.update_xaxes(title=None, showgrid=True, gridcolor=theme.GRID, ticksuffix="%")
+    fig.update_yaxes(title=None, type="category", gridcolor="rgba(0,0,0,0)",
+                     autorange="reversed")
+    _headroom(fig, "x", d["share"])
+    return style_fig(fig, 70 + 40 * len(d), legend=False)
 
 
 def line(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: str = "",
          color_map: Optional[dict] = None, height: int = 320, y_title: Optional[str] = None,
          y_fmt: str = ",.1f"):
+    """Straight segments between seasons (a curve would invent values in between)."""
     fig = px.line(df, x=x, y=y, color=color, title=title, markers=True,
                   color_discrete_map=color_map or {})
-    fig.update_traces(line=dict(width=2.2, shape="spline", smoothing=0.6),
+    fig.update_traces(line=dict(width=2, shape="linear"),
                       marker=dict(size=8, line=dict(width=2, color=theme.RING)),
                       hovertemplate=f"%{{x}}<br><b>%{{y:{y_fmt}}}</b><extra>%{{fullData.name}}</extra>")
     if color is None:
         fig.update_traces(line_color=theme.SERIES[0], marker_color=theme.SERIES[0])
-    fig.update_xaxes(title=None, dtick=1 if df[x].dtype.kind in "iu" else None)
+    if _is_year(df[x]):
+        year_axis(fig, df[x])
+    fig.update_xaxes(title=None)
     fig.update_yaxes(title=y_title)
     return style_fig(fig, height, hover="x unified" if color else "closest",
                      legend=color is not None)
-
-
-def donut(df: pd.DataFrame, names: str, values: str, title: str = "", height: int = 330,
-          max_slices: int = 5, color_map: Optional[dict] = None):
-    """Part-to-whole donut, largest first; the tail folds into 'Other'."""
-    d = df.sort_values(values, ascending=False)
-    if len(d) > max_slices:
-        head, tail = d.iloc[:max_slices - 1], d.iloc[max_slices - 1:]
-        d = pd.concat([head, pd.DataFrame({names: ["other"], values: [tail[values].sum()]})])
-    colors = ([color_map.get(n, theme.MUTED_MARK) for n in d[names]] if color_map else
-              [theme.SERIES[i] if n != "other" else theme.MUTED_MARK
-               for i, n in enumerate(d[names])])
-    fig = px.pie(d, names=names, values=values, hole=0.62, title=title)
-    fig.update_traces(marker=dict(colors=colors, line=dict(color=theme.RING, width=2)),
-                      sort=False, direction="clockwise", rotation=90,
-                      textinfo="percent", textfont=dict(color="#FFFFFF", size=12),
-                      insidetextorientation="horizontal",
-                      hovertemplate="%{label}<br><b>%{value}</b> (%{percent})<extra></extra>")
-    fig.update_layout(legend=dict(orientation="v", y=0.5, yanchor="middle", x=1.02))
-    return style_fig(fig, height)
 
 
 def scatter(df: pd.DataFrame, x: str, y: str, size: str, hover_name: str, title: str = "",
@@ -233,7 +294,8 @@ def table(df: pd.DataFrame, columns: dict, height: Optional[int] = None) -> None
     """Show selected columns with friendly headers."""
     cols = [c for c in columns if c in df.columns]
     kwargs = {"height": height} if height else {}
-    st.dataframe(df[cols].rename(columns=columns), hide_index=True, width="stretch", **kwargs)
+    st.dataframe(df[cols].rename(columns=columns), hide_index=True, width="stretch",
+                 placeholder="-", **kwargs)
 
 
 def chart(fig, key: Optional[str] = None) -> None:

@@ -70,8 +70,9 @@ DIFF_THRESHOLD = 0.02    # scorecard: differences under 2% are not called a lead
 _template = go.layout.Template()
 _template.layout = go.Layout(
     font=dict(family=FONT, size=13, color=INK_2),
+    # title pinned to the top of the figure, in the top margin (see common.style_fig)
     title=dict(font=dict(family=FONT, size=15, color=INK), x=0, xanchor="left",
-               y=0.97, yanchor="top", pad=dict(l=2)),
+               xref="container", y=1, yref="container", yanchor="top", pad=dict(l=0, t=8)),
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(0,0,0,0)",
     colorway=SERIES,
@@ -381,7 +382,8 @@ def forecast(label: str, value: float, low: Optional[float] = None, high: Option
     """HTML for one forecast with its 80% range (when calibrated), as a value,
     a range line and a bar. Returned as HTML so callers can lay several out."""
     has_range = low is not None and high is not None and low == low and high == high
-    rng = (f'<span class="rng">80% range {low:.{digits}f}-{high:.{digits}f}{(" " + _e(unit)) if unit else ""}</span>'
+    suffix = f" {_e(unit)}" if unit else ""
+    rng = (f'<span class="rng">80% range {low:.{digits}f}\u2013{high:.{digits}f}{suffix}</span>'
            if has_range else "")
     bar = ""
     if has_range:

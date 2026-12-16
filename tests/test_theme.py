@@ -104,7 +104,7 @@ def test_scorecard_lead_threshold(a, b, lower, expected) -> None:
 def test_forecast_shows_range_only_when_given() -> None:
     assert "80% range" not in theme.forecast("Runs", 30.0)
     html = theme.forecast("Runs", 30.0, 3, 75, unit="runs", digits=0)
-    assert "80% range 3-75 runs" in html
+    assert "80% range 3\u201375 runs" in html
 
 
 def test_wordmark_asset_exists_and_is_outlined() -> None:

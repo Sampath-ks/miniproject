@@ -22,6 +22,7 @@ htmlcov/
 data/raw/*
 !data/raw/.gitkeep
 data/raw_archive_*/
+data/refresh/
 data/processed/*
 !data/processed/.gitkeep
 

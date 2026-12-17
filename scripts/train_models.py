@@ -30,20 +30,21 @@ def _line(name: str, m: dict) -> str:
             f"rank {s.get('pre_season_spearman', '-'):>6}  (in-season MAE {s.get('mae', '-'):>7})")
 
 
-def main() -> int:
-    if not DB_PATH.is_file():
-        print("Build the database first: python scripts/build_database.py")
-        return 1
+def train(db_path: Path = DB_PATH, model_path: Path = MODEL_PATH,
+          report_path: Path = REPORT_PATH):
+    """Train on ``db_path``, save the bundle to ``model_path`` and the evaluation
+    to ``report_path``, print the summary, and return the bundle."""
     start = time.time()
-    with sqlite3.connect(DB_PATH) as conn:
+    with sqlite3.connect(db_path) as conn:
         bundle = models.train_all(conn)
         # best-position experiment: evaluated on held-out players, reported only
         bundle.metrics["best_position"] = position_model.train(
             position_model.load_batting(conn)).metrics
-    models.save(bundle, MODEL_PATH)
+    model_path.parent.mkdir(parents=True, exist_ok=True)
+    models.save(bundle, model_path)
 
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(json.dumps(bundle.metrics, indent=2), encoding="utf-8")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(bundle.metrics, indent=2), encoding="utf-8")
 
     proto = bundle.metrics["protocol"]
     print(f"Trained in {time.time() - start:.0f}s. Rolling-origin evaluation, test seasons "
@@ -69,7 +70,15 @@ def main() -> int:
     print(f"    model picks actual best position:    {pos['top1_accuracy_model']:.1%}")
     print(f"    'most-used position' baseline:       {pos['top1_accuracy_most_used_position']:.1%}")
     print(f"    random choice:                       {pos['top1_accuracy_random']:.1%}")
-    print(f"\nModel saved to {MODEL_PATH}\nReport saved to {REPORT_PATH}")
+    print(f"\nModel saved to {model_path}\nReport saved to {report_path}")
+    return bundle
+
+
+def main() -> int:
+    if not DB_PATH.is_file():
+        print("Build the database first: python scripts/build_database.py")
+        return 1
+    train()
     return 0
 
 

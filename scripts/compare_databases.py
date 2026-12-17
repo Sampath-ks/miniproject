@@ -185,6 +185,17 @@ def main() -> int:
 
     r = compare(args.old, args.new)
     write_report(r, args.out, args.old, args.new)
+    ok, summary = verdict(r)
+    if args.json:
+        args.json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    print("RESULT:", "no unexplained regressions" if ok else "differences need review")
+    return 0 if ok else 1
+
+
+def verdict(r: dict) -> tuple[bool, dict]:
+    """(ok, summary). ok = no match removed, no player total changed over the
+    matches both databases share, and the fresh database is intact."""
     summary = {
         "counts_current": r["counts_current"], "counts_fresh": r["counts_fresh"],
         "added": len(r["added"]), "removed": len(r["removed"]),
@@ -192,14 +203,10 @@ def main() -> int:
         "player_regressions": len(r["player_diffs"]),
         "unreviewed_players": len(r["unreviewed_players"]),
     }
-    if args.json:
-        args.json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(json.dumps(summary, indent=2))
     ok = (summary["removed"] == 0 and summary["player_regressions"] == 0
           and r["counts_fresh"]["integrity"] == "ok"
           and r["counts_fresh"]["foreign_key_violations"] == 0)
-    print("RESULT:", "no unexplained regressions" if ok else "differences need review")
-    return 0 if ok else 1
+    return ok, summary
 
 
 if __name__ == "__main__":

@@ -40,3 +40,6 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+# Node build tooling (the built web script is committed)
+node_modules/

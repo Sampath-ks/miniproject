@@ -2,6 +2,9 @@
    Apple Sports-inspired language. Injected by ui.inject_shell_css(); tokens
    mirror theme.py. Only stable data-testid hooks and st-key-* classes (our own
    widget keys) are targeted, never generated class names. */
+/* Archivo (SIL Open Font License): the condensed display face of the Overview.
+   Declared here, in the document, so the component's shadow root can use it. */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&display=swap");
 :root {
   --ci-canvas: #08090B; --ci-surface: #18191D; --ci-raised: #232428; --ci-line: #2C2D32;
   --ci-ink: #F5F5F7; --ci-ink-2: #B4B4BA; --ci-ink-3: #8E8E95; --ci-accent: #30D158;
@@ -71,11 +74,32 @@ html, body, .stApp { font-feature-settings: "tnum" 1, "cv11" 1; -webkit-font-smo
 .st-key-ov_search [data-testid="stTooltipIcon"] { display: none; }
 .st-key-ov_search .stButton button { min-height: 48px; padding: 0 22px; }
 
-/* the overview's components are full-bleed inside the content column */
-.st-key-ov_hero, .st-key-ov_board { width: 100%; }
+/* ---------- Overview: the ground runs edge to edge, under the top bar ---------- */
+/* content edges: the same --ov-edge the component's sections use */
+[data-testid="stMainBlockContainer"]:has(.st-key-ov_hero) {
+  --ov-gut: clamp(20px, 5vw, 72px); --ov-edge: max(var(--ov-gut), calc((100% - 1360px) / 2));
+  position: relative; max-width: none !important; padding: 0 0 72px !important;
+}
+/* the empty mounts before the ground (shell, probes) must not push it down */
+[data-testid="stMainBlockContainer"]:has(.st-key-ov_hero) > [data-testid="stVerticalBlock"] { gap: 0; }
+.st-key-ov_hero, .st-key-ov_board { width: 100% !important; }
+/* the filter line rides over the sky of the ground, top left */
+[data-testid="stMainBlockContainer"]:has(.st-key-ov_hero) .st-key-ci_filterbar {
+  position: absolute; z-index: 5; top: 76px; right: var(--ov-edge); width: auto; margin: 0; justify-content: flex-end;
+}
+[data-testid="stMainBlockContainer"]:has(.st-key-ov_hero) .st-key-ov_search {
+  width: min(760px, 100% - 2 * var(--ov-gut)); max-width: none; margin: 28px 0 0 var(--ov-edge);
+}
+/* over the ground the top bar is clear; past it (overview.js sets the class) it
+   turns back into the translucent material */
+.stApp:has(.st-key-ov_hero) [data-testid="stHeader"] { transition: background-color 240ms var(--ci-ease), box-shadow 240ms var(--ci-ease); }
+html:not(.ci-past-hero) .stApp:has(.st-key-ov_hero) [data-testid="stHeader"] {
+  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+}
 
 @media (max-width: 640px) {
   .ci-ctx { font-size: 13px; }
+  [data-testid="stMainBlockContainer"]:has(.st-key-ov_hero) .st-key-ci_filterbar { left: var(--ov-edge); top: 72px; justify-content: space-between; }
   .st-key-ov_search { margin-bottom: 28px; flex-wrap: wrap; }
   .st-key-ov_search > [data-testid="stElementContainer"] { flex: 1 1 0; min-width: 0; width: auto; }
   .st-key-ov_search > .st-key-home_find { flex: 1 1 100%; }

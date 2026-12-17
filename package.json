@@ -1,0 +1,13 @@
+{
+  "name": "cricket-intelligence-web",
+  "private": true,
+  "description": "Build tooling for the dashboard's Overview component. Not needed to run the app: the built script is committed.",
+  "type": "module",
+  "scripts": {
+    "build:web": "node scripts/build_web.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.187.0"
+  }
+}

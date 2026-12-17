@@ -95,8 +95,8 @@ class Counter {
   }
 }
 
-const NF = new Intl.NumberFormat('en-GB');
-const fmtInt = (v) => NF.format(Math.round(v));
+const NUMBER_FORMAT = new Intl.NumberFormat('en-GB');
+const fmtInt = (v) => NUMBER_FORMAT.format(Math.round(v));
 const fmtFixed = (d) => (v) => v.toFixed(d);
 
 function h(tag, attrs = {}, ...children) {

@@ -11,8 +11,34 @@ Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Audit: [PROJECT_AUDIT.md
 | 3. Design system | Done, approved |
 | 4. Page redesign and chart fixes | Done, approved |
 | 5. Features (profiles, explorer, form, heatmaps, CSV) | Done, approved |
-| 6. Performance, CI, refresh script | Done, awaiting review |
-| 7. Tests and documentation | Not started |
+| 6. Performance, CI, refresh script | Done, approved |
+| 7. Tests and documentation | Done, awaiting review |
+
+## Phase 7: tests and documentation (17 December 2026)
+
+### Tests added (167 in total, all passing; ruff clean)
+
+| Planned test | Where |
+|---|---|
+| Phase-dismissal totals | already present: `test_phase_outs_reconcile_with_career_outs`, non-striker run-out tests |
+| Known-scorecard regressions, cited | `tests/test_known_scorecards.py`: Kohli IPL 2016 (16 inns, 973 runs, 640 balls, avg 81.08, SR 152.03, 4 x 100, 7 x 50), McCullum 158* (73 balls, 10 x 4, 13 x 6, 18 Apr 2008), Rohit 118 (43 balls, 12 x 4, 10 x 6, Indore 22 Dec 2017). Each matched the database exactly; sources (ESPNcricinfo scorecards) are cited in the test docstrings |
+| Zero-ball and zero-dismissal cases | `tests/test_edge_cases.py`: out without facing a ball, never out, bowler with no credited wicket |
+| Empty filters | `tests/test_edge_cases.py`: no competition selected = all; empty results keep their columns |
+| Chronological-feature leakage | already present (`test_features_use_only_past_innings`, environment and same-day tests) |
+| Artifact compatibility | already present, plus `tests/test_deploy_model.py` (Phase 6) |
+| Exports | `tests/test_pages.py`: the table and its CSV hold exactly the columns shown |
+| Page rendering for every mode | `tests/test_pages.py`: compare (bowlers), phases (bowling), explorer (bowlers), Overview -> profile and profile -> batting hand-offs; plus the existing every-page smoke test |
+
+The scorecard and page tests need the real database and skip without it (as in CI).
+
+### Documentation
+
+- **README** rewritten from the current code and data: problem, pages, an architecture diagram that
+  follows the actual modules, data coverage and source gaps, statistical definitions, ML method and
+  results with the test-season caveat (M3), limitations, and how to run, refresh, test and deploy.
+  The stale 2,224-match counts and the FastAPI/React roadmap are gone.
+- **`docs/VIVA_NOTES.md`**: a two-minute summary, a demo route, numbers to remember, likely
+  examiner questions with answers, and what to do if the demo misbehaves.
 
 ## Phase 6: performance, reliability and CI (17 December 2026)
 

@@ -98,7 +98,7 @@ data/raw, data/processed, reports/
 cd D:\coding\mini_project
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt   # app + pytest + ruff
 Copy-Item .env.example .env      # set CRICKET_DATA_DIR=data/raw
 ```
 
@@ -186,7 +186,8 @@ The raw data is not in the repository, so `deploy/` holds a gzip-compressed copy
 
 1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
 2. **Create app** → repository `Sampath-ks/miniproject`, branch `main`, main file `app.py`.
-3. **Advanced settings** → Python **3.10** (matches the pinned versions in `requirements.txt`).
+3. **Advanced settings** → Python **3.14** (the live app runs 3.14; `requirements.txt` picks the
+   right numpy for it). Local development uses Python 3.10; CI tests both versions.
 4. **Deploy.**
 
 After rebuilding the database or retraining, refresh the deploy copies and commit them:
@@ -195,12 +196,36 @@ After rebuilding the database or retraining, refresh the deploy copies and commi
 python scripts/package_for_deploy.py
 ```
 
-Run tests and the dashboard:
+### Refreshing the data
+
+`scripts/refresh.py` runs the whole update in `data/refresh/<date>/`: download the three Cricsheet
+archives (with checksums), unpack them (unsafe file paths are refused), build a candidate
+database, check it (integrity, foreign keys, no empty table or competition), compare it with the
+current database (no match may disappear and no player total may change over matches both
+share), then train and evaluate the models. If any step fails it stops and nothing in use changes.
+
+```powershell
+python scripts/refresh.py                       # build and check a candidate only
+python scripts/refresh.py --promote             # back up, then swap the candidate in
+python scripts/refresh.py --promote --package   # also update deploy/ (commit and push yourself)
+```
+
+The database and the model are each swapped with a single atomic rename, so the running app sees
+the old file or the new one, never a half-written one. Backups are kept as `*_<date>.bak`, and the
+previous raw data as `data/raw_archive_<date>/`.
+
+### Tests, lint and CI
 
 ```powershell
 python -m pytest -q
+ruff check .
 streamlit run app.py             # opens http://localhost:8501
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `ruff check` and `pytest` on every push and pull
+request, on Python 3.10 and 3.14. The real database is not in git: tests build small synthetic
+databases, and the page smoke tests skip when `data/processed/cricket.db` is absent. Data refresh
+and training are never run in CI.
 
 ---
 

@@ -84,7 +84,7 @@ def test_streamlit_selectors_are_few_and_listed() -> None:
     # every Streamlit selector is one of these documented hooks (see "Streamlit hooks"
     # in theme.py); a new one must be added here on purpose
     allowed = {'[data-testid="stMainBlockContainer"]', '[data-testid="stMultiSelectTagsContainer"]',
-               '[data-testid="stSidebarNavLink"]'}
+               '[data-testid="stSidebarNavLink"]', '[data-testid="stBaseButton-primary"]'}
     hooks = set(re.findall(r'\[data-(?:testid|baseweb)[^\]]*\]|\[class\*=', theme._CSS))
     assert hooks <= allowed, hooks - allowed
     assert "[class*=" not in theme._CSS           # never generated class names
@@ -136,3 +136,9 @@ def test_motion_is_gated() -> None:
     press = css.index("transform: scale(.97)")
     assert css.rfind("prefers-reduced-motion: no-preference", 0, press) != -1
     assert "transition: all" not in css and "ease-in;" not in css
+
+
+def test_primary_button_text_is_readable() -> None:
+    # Streamlit draws white on the accent (about 2:1); the theme sets canvas-dark text
+    assert contrast(theme.CANVAS, theme.ACCENT) >= 4.5
+    assert '[data-testid="stBaseButton-primary"]' in theme._CSS

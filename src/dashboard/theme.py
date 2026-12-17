@@ -123,6 +123,9 @@ _CSS = f"""
       product's one accent used as a position marker (aria-current is the
       accessible state Streamlit already sets) */
 [data-testid="stSidebarNavLink"][aria-current="page"] {{ box-shadow: inset 2px 0 0 {ACCENT}; }}
+/* 5. the one filled (primary) button: Streamlit writes white on the light accent
+      (about 2:1); canvas-dark text on it reads at 10:1 */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p {{ color: {CANVAS}; }}
 
 /* Our headings are real h1/h2 elements; Streamlit's markdown styles h1/h2 by
    element, so our classes are doubled to win on specificity, not !important. */
@@ -140,16 +143,19 @@ _CSS = f"""
 .ctx {{ font-family: {FONT_MONO}; font-size: 13px; color: {INK_3}; margin: {SPACE[3]}px 0 0;
         display: flex; flex-wrap: wrap; gap: {SPACE[1]}px {SPACE[3]}px; }}
 .ctx b {{ color: {INK_2}; font-weight: 500; }}
+.ctx span + span::before {{ content: "/"; color: {BORDER}; margin-right: {SPACE[3]}px; }}
 
 /* ---------- masthead (Overview only): an editorial front page, not a landing hero ---------- */
 .hero {{ padding: {SPACE[6]}px 0 {SPACE[5]}px; }}
 .hero-title.hero-title {{ font-family: {FONT_DISPLAY}; font-weight: 600; text-transform: none;
                font-size: clamp(40px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.005em;
-               color: {INK}; margin: 0; padding: 0; max-width: 18ch; }}
+               color: {INK}; margin: 0; padding: 0; max-width: 24ch; text-wrap: balance; }}
 .hero-sub.hero-sub {{ color: {INK_2}; font-size: 17px; line-height: 1.6; max-width: 60ch;
              margin: {SPACE[4]}px 0 0; }}
 /* ---------- page index (Overview): links with one line each, in two columns ---------- */
-.ix-desc {{ font-size: 14px; color: {INK_3}; line-height: 1.5; margin: -{SPACE[1]}px 0 {SPACE[4]}px; }}
+/* st.page_link pads its text by 8px; the description starts on the same line as that text */
+.ix-desc {{ font-size: 14px; color: {INK_3}; line-height: 1.5; margin: -{SPACE[1]}px 0 {SPACE[4]}px;
+            padding-left: {SPACE[2]}px; max-width: 60ch; }}
 
 /* ---------- stat strip: one ruled row, no boxes ---------- */
 .strip {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -159,11 +165,11 @@ _CSS = f"""
 .strip .cell + .cell {{ border-left: 1px solid {HAIRLINE}; padding-left: {SPACE[5]}px; }}
 .strip .lbl {{ font-size: 13px; font-weight: 500; color: {INK_3}; }}
 .strip, .vs, .fc, .bignum {{ font-variant-numeric: tabular-nums; }}
-.strip .val {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 36px; line-height: 1.1;
+.strip .val {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: clamp(24px, 2.5vw, 36px); line-height: 1.1;
                color: {INK}; margin-top: {SPACE[1]}px; letter-spacing: 0; white-space: nowrap; }}
 .strip .note {{ font-size: 13px; color: {INK_3}; margin-top: 2px; }}
 /* a figure never breaks across lines ("552,37 / 6"); it shrinks on narrow screens instead */
-.strip.big .val {{ font-size: clamp(30px, 3.4vw, 44px); }}
+.strip.big .val {{ font-size: clamp(26px, 2.9vw, 44px); }}
 
 /* ---------- section header ---------- */
 .sec {{ display: flex; flex-wrap: wrap; align-items: baseline; column-gap: {SPACE[4]}px;

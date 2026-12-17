@@ -60,8 +60,8 @@ Screenshots of every page at 1440 px, plus Overview at 820 px and 390 px, were c
 |---|---|---|---|
 | A1 | P1 | Charts were not drawn about 9 s after the first navigation in headless Chrome. Later pages drew quickly, which suggests the Plotly bundle loads on first view. | Measure first-load chart time in a real browser (DevTools Performance). **Phase 4:** 2.8-3.2 s cold, 0.7-1.7 s warm (local, headless). |
 | A2 | P2 | The Batter vs bowler page took about 15 s to finish rendering, although its queries take 10–20 ms. | Profile the browser side (scatter + two tables). **Phase 4:** 1.4-1.7 s (local, headless). |
-| A3 | P2 | One cached SQLite connection is shared by all sessions. 8 threads × 30 queries gave **0 errors** but took 34.7 s, so concurrent users are serialised. | Load-test with concurrent sessions before changing it. |
-| A4 | P2 | The model load was verified on Python 3.13, not 3.14 (the cloud version). | Check whether the live logs show "Loading prediction models" on every restart. |
+| A3 | P2 | One cached SQLite connection is shared by all sessions. 8 threads × 30 queries gave **0 errors** but took 34.7 s, so concurrent users are serialised. | Load-test with concurrent sessions before changing it. **Phase 6:** per-cache-miss read-only connections; 8 sessions 3.7 s -> 1.1 s. |
+| A4 | P2 | The model load was verified on Python 3.13, not 3.14 (the cloud version). | Check whether the live logs show "Loading prediction models" on every restart. **Phase 6:** `tests/test_deploy_model.py` loads the committed model; CI runs it on 3.14. |
 
 ## 5. Data coverage and statistical weaknesses
 
@@ -105,12 +105,12 @@ Judged against the brief's design principles and the Emil Kowalski animation sta
 
 | ID | Pri | Finding (Confirmed unless noted) |
 |---|---|---|
-| R1 | P1 | **No CI.** Tests only run by hand (`.github/workflows` does not exist). |
-| R2 | P1 | **No data-refresh workflow.** Updating means downloading by hand, then running `load_raw` → `build_database` → `train_models` → `package_for_deploy`. |
-| R3 | P2 | **Environment drift:** local Python 3.10 / numpy 2.2.6, cloud Python 3.14 / numpy 2.3.4. Works today (A4). |
-| R4 | P2 | `pytest` is installed in production via `requirements.txt`, and the file's header comment is stale. |
-| R5 | P3 | A pandas FutureWarning appears during the database build (`src/database/build.py`). |
-| R6 | P3 | The model bundle stores no training date or data version (see M7). |
+| R1 | P1 | **No CI.** Tests only run by hand (`.github/workflows` does not exist). **Fixed (Phase 6):** `.github/workflows/ci.yml`, ruff + pytest on 3.10 and 3.14. |
+| R2 | P1 | **No data-refresh workflow.** Updating means downloading by hand, then running `load_raw` → `build_database` → `train_models` → `package_for_deploy`. **Fixed (Phase 6):** `scripts/refresh.py` with checks and atomic promotion. |
+| R3 | P2 | **Environment drift:** local Python 3.10 / numpy 2.2.6, cloud Python 3.14 / numpy 2.3.4. Works today (A4). **Phase 6:** CI tests both versions; README states 3.14 for the hosted app. |
+| R4 | P2 | `pytest` is installed in production via `requirements.txt`, and the file's header comment is stale. **Fixed (Phase 6):** `requirements-dev.txt`; header comment corrected. |
+| R5 | P3 | A pandas FutureWarning appears during the database build (`src/database/build.py`). **Fixed (Phase 6):** `stats.concat_frames`; rebuild identical to the old build. |
+| R6 | P3 | The model bundle stores no training date or data version (see M7). **Done (Phase 2):** bundle `info` has training date, data version, libraries. |
 
 ## 9. Tests
 

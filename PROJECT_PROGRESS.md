@@ -10,9 +10,78 @@ Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Audit: [PROJECT_AUDIT.md
 | 2. ML evaluation rebuild | Done, approved |
 | 3. Design system | Done, approved |
 | 4. Page redesign and chart fixes | Done, approved |
-| 5. Features (profiles, explorer, form, heatmaps, CSV) | Done, awaiting review |
-| 6. Performance, CI, refresh script | Not started |
+| 5. Features (profiles, explorer, form, heatmaps, CSV) | Done, approved |
+| 6. Performance, CI, refresh script | Done, awaiting review |
 | 7. Tests and documentation | Not started |
+
+## Phase 6: performance, reliability and CI (17 December 2026)
+
+### Measured first
+
+Every page query, real database, default filters (median of 3; results are then cached
+for all sessions, so only a first call pays this):
+
+| Query | Time |
+|---|---|
+| Phase leaderboard, batting / bowling | 0.63 s / 0.31 s |
+| One player's batting by phase | 0.24 s |
+| Player list, leaderboards | 0.06-0.10 s |
+| Everything else (20 queries) | under 0.05 s |
+
+- **Indexes: not added.** Indexes on the dismissed-player columns and on phase (tested on a copy,
+  with `EXPLAIN QUERY PLAN` and `ANALYZE`) cut batting-by-phase from about 0.46 s to 0.23 s and the
+  phase leaderboards by about 20%, but grew the database from 64 MB to 83 MB (and the deploy
+  archive with it). Moving the player filter inside the union gave no gain on its own. Not worth a
+  schema change for cached queries under a second.
+- **Concurrency (A3): changed.** 8 concurrent sessions x 18 queries: one shared connection 3.7 s,
+  a connection per thread 2.0 s, a fresh read-only connection per cache miss 1.1 s (opening one
+  costs about 0.06 ms). The dashboard now opens a connection per cache miss and closes it.
+
+### Done
+
+- **CI (R1)**: `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and pull
+  request, on Python 3.10 (local) and 3.14 (Streamlit Cloud). The real database is not in git;
+  the page smoke tests skip without it. Nothing in CI downloads data or trains models.
+- **Lint**: `ruff.toml` (pyflakes and pycodestyle errors); the four existing findings were fixed.
+- **Refresh (R2)**: `scripts/refresh.py` runs download (with checksums) -> unpack (unsafe archive
+  paths refused) -> candidate build -> integrity / foreign-key / non-empty checks -> comparison with
+  the current database -> training and evaluation, in `data/refresh/<date>/`. `--promote` backs up
+  the working database and model, then swaps each in with one atomic rename and archives the old
+  raw folder; `--package` refreshes `deploy/`. A failure at any step leaves the working copy as it
+  was. `train_models.train()` and `compare_databases.verdict()` are now reusable functions.
+- **Requirements (R3, R4)**: `requirements.txt` has only what the app needs, with an accurate
+  header; `requirements-dev.txt` adds pytest and ruff. The README now says the hosted app runs
+  Python 3.14, and documents refresh, lint and CI.
+- **R5**: the pandas all-NA concat FutureWarning is gone (`stats.concat_frames`). numpy's divide
+  warning during training (rank correlation of a constant column) is gone too; the value is NaN
+  as before.
+- **A4**: `tests/test_deploy_model.py` loads the committed model and makes a forecast, so CI checks
+  on Python 3.14 that the hosted app can use it without retraining.
+
+### Verification
+
+- **A real refresh run** (no `--promote`): downloaded today's Cricsheet archives (IPL 6.9 MB,
+  SMAT 4.4 MB, T20I 12.4 MB), built and checked the candidate, compared it (0 matches added, removed
+  or changed; 0 player totals changed: Cricsheet has nothing new since 16 December) and trained in
+  117 s with exactly the Phase 2 results (runs pre-season error 6.346 v 7.686 for last-10). Nothing
+  in use was changed.
+- **R5 fix proven harmless**: the same raw files built with the old and the new code give identical
+  databases: all 10 tables, about 680,000 rows, every value and its SQLite storage type
+  (`EXCEPT` both ways); only `built_at` differs.
+- **CI rehearsal**: a clean `git worktree` checkout (no data folder) with a fresh Python 3.13
+  environment installed only from `requirements-dev.txt`: ruff clean. This caught a real bug:
+  `--promote` failed on Windows (WinError 32) because `with sqlite3.connect()` does not close the
+  connection, so the candidate file was still open when it was renamed. Fixed with `closing()` in
+  refresh, compare, train and package (package now also refuses a database that fails its integrity
+  check). After the fix: 140 passed, 11 skipped (page tests need the real database) on both 3.13 and
+  3.10. Python 3.14 itself is not installed here; CI is the first run on it.
+- Full suite in the working copy: 153 passed. AppTest: all pages, 0 failures.
+
+### Left as is
+
+- `data/refresh/2026-12-17/` (374 MB, ignored by git) holds today's candidate. It is identical to
+  the working data, so it can be deleted; I have not deleted it.
+- The phase queries stay the slowest (0.2-0.6 s on first call, cached after).
 
 ## Phase 5: new features (17 December 2026)
 

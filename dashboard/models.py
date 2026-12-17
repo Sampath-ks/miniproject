@@ -51,7 +51,7 @@ metric_row([("Test seasons", f"{seasons[0]}-{seasons[-1]}", f"{len(seasons)} sep
              "the rest use last-10 form" if n_model < len(targets) else "all beat last-10 form")])
 
 # ---------------------------------------------------------------- decision
-theme.section("What the dashboard shows")
+theme.section("Decision and results", "which forecasts use the model, and how they scored")
 rows = []
 for key, t in targets.items():
     d, iv = t["decision"], t.get("intervals", {})
@@ -102,7 +102,7 @@ if notes:
     st.markdown("\n\n".join(notes))
 
 # ---------------------------------------------------------------- method
-theme.section("Method")
+theme.section("Method", "objective, model and test design")
 st.markdown(
     f"""
 **What is forecast:** a player's next innings: runs and strike rate for batters, wickets
@@ -127,6 +127,7 @@ if proto.get("decision_rule_history"):
     with st.expander("Why the rule uses pre-season forecasts"):
         st.markdown(proto["decision_rule_history"] + " The in-season figures are still listed "
                     "in the tables below for reference.")
+theme.section("Limitations")
 theme.callout(
     "<b>Limits of this test.</b> These seasons were looked at while the model was being "
     "designed, so the scores are somewhat optimistic. The design was locked on "
@@ -138,7 +139,7 @@ COMPARE = ["model", "last10", "career"]
 SHORT = {"model": "ML model", "last10": "Last 10 innings", "career": "Career average"}
 for key, t in targets.items():
     title, unit = TITLES[key]
-    theme.section(title, f"{t['pooled']['model']['n']:,} test innings")
+    theme.section(title, f"evaluation \u00b7 {t['pooled']['model']['n']:,} test innings")
     bs = pd.DataFrame(t["by_season"])
     plot = bs[bs["method"].isin(COMPARE)].dropna(subset=["pre_season_mae"]).assign(
         Method=lambda d: d["method"].map(LABELS))
@@ -160,7 +161,7 @@ for key, t in targets.items():
     st.dataframe(pooled, hide_index=True, width="stretch", placeholder="-")
 
 # ---------------------------------------------------------------- ranges
-theme.section("How reliable are the ranges?")
+theme.section("Prediction ranges", "how often the 80% range held the real result")
 iv_rows = []
 for key, t in targets.items():
     iv = t.get("intervals")
@@ -196,7 +197,7 @@ if with_imp:
 
 pos = m.get("best_position")
 if pos:
-    theme.section("Experiment: predicting the best batting position")
+    theme.section("Failed experiment: predicting the best batting position", "tested, not used")
     st.markdown(
         f"""
 A second model learned which batting styles succeed at which positions and was tested on

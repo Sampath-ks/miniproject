@@ -5,7 +5,7 @@ import streamlit as st
 
 from src.dashboard import theme
 from src.dashboard.common import (COMPETITION_LABELS, bar, chart, current_filters, empty_note,
-                                  get_models, line, models_missing_note, player_name,
+                                  get_models, line, models_missing_note, phase_axis, player_name,
                                   player_picker, run, table)
 
 theme.page_header("Player comparison",
@@ -106,6 +106,7 @@ with c4:
         fig = bar(phases, "phase", phase_y, color="player", color_map=COLORS,
                   barmode="group", title=phase_title, height=330, fmt_spec=".1f",
                   category_orders={"phase": ["powerplay", "middle", "death"]})
+        phase_axis(fig)
         chart(fig, key="cmp_phase")
 
 # ---------------------------------------------------------------------------

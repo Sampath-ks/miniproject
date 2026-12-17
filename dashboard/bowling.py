@@ -3,9 +3,10 @@
 import streamlit as st
 
 from src.dashboard import theme
-from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters,
-                                  empty_note, file_slug, fmt, line, metric_row, player_name,
-                                  player_picker, run, scatter, share_bars, table)
+from src.dashboard.common import (COMPETITION_COLORS, PHASE_COLORS, bar, chart,
+                                  current_filters, empty_note, file_slug, fmt, line, metric_row,
+                                  phase_axis, player_name, player_picker, run, scatter,
+                                  share_bars, show_identity, table)
 
 theme.page_header("Bowling", "Wickets, economy and control, split by competition and season.",
                   eyebrow="Analysis")
@@ -23,6 +24,7 @@ with tab_player:
             empty_note("bowling innings")
         else:
             total = summary[summary["competition"] == "All"].iloc[0]
+            show_identity(pid)
             metric_row([("Wickets", int(total["wickets"]), f"{int(total['innings'])} innings"),
                         ("Economy", fmt(total["economy"])),
                         ("Average", fmt(total["average"])),
@@ -53,6 +55,23 @@ with tab_player:
                 with c4:
                     chart(line(yearly, "year", "economy", title="Economy per year",
                                y_fmt=".2f"), key="bowl_year_econ")
+
+            phases = run("bowling_by_phase", pid, f)
+            if not phases.empty:
+                # where a bowler is used, and what it costs: the analysis that matters
+                # most for bowlers and has no batting equivalent on this page
+                theme.section("By phase", "powerplay, middle overs and death")
+                p1, p2 = st.columns(2, gap="medium")
+                for col, metric, title, spec in ((p1, "economy", "Economy by phase", ".2f"),
+                                                 (p2, "dot_pct", "Dot ball % by phase", ".1f")):
+                    with col:
+                        fig = bar(phases, "phase", metric, color="phase", color_map=PHASE_COLORS,
+                                  title=title, height=280, fmt_spec=spec)
+                        phase_axis(fig)
+                        chart(fig, key=f"bowl_phase_{metric}")
+                theme.chart_note(" \u00b7 ".join(f"{r.phase}: {int(r.balls):,} balls"
+                                                 for r in phases.itertuples()),
+                                 caveat="wickets by phase are on the Match phases page")
 
             theme.section("Wickets and best figures")
             c5, c6 = st.columns(2, gap="medium")

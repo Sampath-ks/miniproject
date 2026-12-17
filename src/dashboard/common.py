@@ -110,11 +110,10 @@ def filter_context(f: Filters) -> list[str]:
     """The filters in force as short HTML-safe phrases for the page header."""
     import html
 
-    comps = [COMPETITION_LABELS.get(c, c) for c in f.competitions]
-    every = len(comps) == len(COMPETITION_LABELS)
-    years = f"{f.year_from}" if f.year_from == f.year_to else f"{f.year_from}\u2013{f.year_to}"
-    return [f"<b>{html.escape(' \u00b7 '.join(comps))}</b>" + ("" if not every else ""),
-            f"<b>{years}</b>",
+    dot, dash = " \u00b7 ", "\u2013"
+    comps = html.escape(dot.join(COMPETITION_LABELS.get(c, c) for c in f.competitions))
+    years = str(f.year_from) if f.year_from == f.year_to else f"{f.year_from}{dash}{f.year_to}"
+    return [f"<b>{comps}</b>", f"<b>{years}</b>",
             "Indian players" if f.indian_only else "All players"]
 
 
@@ -438,6 +437,32 @@ def hchart(fig, key: str) -> None:
     """Horizontal bar chart in its own keyed container (stable identity across reruns)."""
     with st.container(key=f"hbar_{key}"):
         chart(fig, key=key)
+
+
+PHASE_ORDER = ["powerplay", "middle", "death"]
+PHASE_LABELS = {"powerplay": "Powerplay 1\u20136", "middle": "Middle 7\u201315",
+                "death": "Death 16\u201320"}
+
+
+def phase_axis(fig, axis: str = "x") -> None:
+    """Show each phase with its overs ("Powerplay 1-6"), in innings order. The
+    data keeps its plain phase names; only the tick text changes."""
+    kw = dict(categoryorder="array", categoryarray=PHASE_ORDER, tickvals=PHASE_ORDER,
+              ticktext=[PHASE_LABELS[p] for p in PHASE_ORDER])
+    (fig.update_xaxes if axis == "x" else fig.update_yaxes)(**kw)
+
+
+def show_identity(player_id: int) -> None:
+    """The selected player as the page's focus: name, span, matches per
+    competition and latest team (over the whole database, not the filters)."""
+    who = run("player_identity", player_id)
+    span = f"{(who['first_match'] or '')[:4]}\u2013{(who['last_match'] or '')[:4]}"
+    comps = " \u00b7 ".join(f"{COMPETITION_LABELS.get(c, c)} {n}"
+                            for c, n in who["competitions"].items())
+    meta = [span, f"{who['matches']} matches: {comps}"]
+    if who["last_team"]:
+        meta.append(who["last_team"])
+    theme.identity(who["name"], "  \u00b7  ".join(meta))
 
 
 def empty_note(what: str = "data") -> None:

@@ -42,6 +42,8 @@ if pid is not None:
                    f"<b>number {mp}</b>.")
         else:
             sub = f"Bats most often at the position with the highest impact so far, <b>number {bp}</b>."
+        sub += (f" Based on <b>{int(best['innings'])} innings</b> at number {bp}: a record "
+                "of what has happened, not a prediction.")
         theme.big_number("Best historical batting position", f"#{bp}", sub)
         if int(best["innings"]) < LOW_SAMPLE_INNINGS:
             theme.state("warning", f"Small sample: this rests on {int(best['innings'])} innings "

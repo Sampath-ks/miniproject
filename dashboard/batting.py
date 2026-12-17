@@ -6,7 +6,8 @@ import streamlit as st
 from src.dashboard import theme
 from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters,
                                   empty_note, file_slug, fmt, line, metric_row, player_name,
-                                  player_picker, run, scatter, share_bars, style_fig, table)
+                                  player_picker, run, scatter, share_bars, show_identity,
+                                  style_fig, table)
 
 theme.page_header("Batting", "Runs, tempo and consistency, split by competition and season.",
                   eyebrow="Analysis")
@@ -24,6 +25,7 @@ with tab_player:
             empty_note("batting innings")
         else:
             total = summary[summary["competition"] == "All"].iloc[0]
+            show_identity(pid)
             metric_row([("Runs", int(total["runs"]), f"{int(total['innings'])} innings"),
                         ("Average", fmt(total["average"])),
                         ("Strike rate", fmt(total["strike_rate"])),

@@ -5,8 +5,9 @@ import streamlit as st
 from src.analytics import grids
 from src.dashboard import theme
 from src.dashboard.common import (PHASE_COLORS, bar, chart, current_filters, empty_note, file_slug,
-                                  hbar, hchart, heatmap, player_name, player_picker, run,
-                                  share_bars, table)
+                                  hbar, hchart, heatmap, PHASE_LABELS, phase_axis, player_name,
+                                  player_picker,
+                                  run, share_bars, table)
 
 theme.page_header("Match phases",
                   "Powerplay (overs 1-6), middle overs (7-15) and death (16-20). "
@@ -24,6 +25,8 @@ def season_grid(pid: int, role: str) -> None:
         return
     what, digits = ("Strike rate", 0) if role == "bat" else ("Economy", 2)
     g = grids.season_phase_grid(df, ORDER["phase"], MIN_CELL_BALLS, what, digits)
+    for frame in (g.z, g.text, g.hover):          # column labels with their overs
+        frame.columns = [PHASE_LABELS[c] for c in frame.columns]
     theme.section("Phase by season", what.lower())
     c_grid, c_note = st.columns([1.3, 1], gap="large")
     with c_grid:
@@ -71,14 +74,17 @@ with tab_player:
             grid = [c for _ in range(2) for c in st.columns(2, gap="medium")]
             for col, (metric, title) in zip(grid, charts):
                 with col:
-                    chart(bar(df, "phase", metric, color="phase", color_map=PHASE_COLORS,
-                              title=title, height=280, category_orders=ORDER),
-                          key=f"ph_{role}_{metric}")
+                    fig = bar(df, "phase", metric, color="phase", color_map=PHASE_COLORS,
+                              title=title, height=280, category_orders=ORDER)
+                    phase_axis(fig)
+                    chart(fig, key=f"ph_{role}_{metric}")
             c3, _ = st.columns([1, 1], gap="medium")
             with c3:
-                chart(share_bars(df, "phase", share_col, title=f"Share of {share}",
-                                 color_map=PHASE_COLORS, order=ORDER["phase"]),
-                      key=f"ph_{role}_share")
+                fig = share_bars(df, "phase", share_col, title=f"Share of {share}",
+                                 color_map=PHASE_COLORS, order=ORDER["phase"])
+                phase_axis(fig, "y")
+                fig.update_yaxes(autorange="reversed")
+                chart(fig, key=f"ph_{role}_share")
                 theme.chart_note(f"{int(df[share_col].sum()):,} {share}")
             season_grid(pid, role)
             theme.section("Numbers")

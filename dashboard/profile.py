@@ -31,6 +31,8 @@ meta.append("classed as Indian" if who["indian"] else "not classed as Indian")
 theme.identity(who["name"], " · ".join(meta))
 st.caption("Matches and teams are over the whole database; everything below follows the "
            "sidebar filters. Indian = played SMAT or a T20I for India (see Data & methodology).")
+WINDOW = st.segmented_control("Recent innings in the charts", [5, 10, 20], default=20,
+                              format_func=lambda n: f"Last {n}", key="prof_window") or 20
 
 def _form_chart(values: pd.Series, labels: list, title: str, record: tuple, *,
                 fmt_spec: str, key: str) -> None:
@@ -82,7 +84,7 @@ if has_bat:
     bf = _label_record(form.batting_form(inns))
     c1, c2 = st.columns([1.1, 1], gap="large")
     with c1:
-        last = inns.tail(20)
+        last = inns.tail(WINDOW)
         labels = [f"{r.date} v {r.opponent}: {r.runs}{'*' if r.dismissal == 'not out' else ''}"
                   f" ({r.balls} balls)" for r in last.itertuples()]
         rec = bf.iloc[-1]["runs_per_innings"]
@@ -111,7 +113,7 @@ if has_bowl:
     wf = _label_record(form.bowling_form(winns))
     c1, c2 = st.columns([1.1, 1], gap="large")
     with c1:
-        last = winns.tail(20)
+        last = winns.tail(WINDOW)
         econ = (last["runs"] * 6 / last["balls"].where(last["balls"] > 0)).round(2)
         labels = [f"{r.date} v {r.opponent}: {r.wickets}/{r.runs} in {r.balls} balls"
                   for r in last.itertuples()]

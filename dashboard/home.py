@@ -23,15 +23,12 @@ theme.tiles([
     ("Competitions", "3", "IPL · SMAT · T20I"),
 ], hero_size=True)
 
-theme.section("Find a player", "batting and bowling records")
-c_find, c_bat, c_bowl, _ = st.columns([1.4, 0.7, 0.7, 1.2], vertical_alignment="bottom")
+theme.section("Find a player", "profile, recent form and links to the full records")
+c_find, c_open, _ = st.columns([1.4, 0.7, 1.9], vertical_alignment="bottom")
 with c_find:
     found = player_picker("Player", f, key="home_find")
-if found is not None:
-    if c_bat.button("Batting record", width="stretch"):
-        open_player("dashboard/batting.py", "bat_player", found)
-    if c_bowl.button("Bowling record", width="stretch"):
-        open_player("dashboard/bowling.py", "bowl_player", found)
+if found is not None and c_open.button("Open profile", type="primary", width="stretch"):
+    open_player("dashboard/profile.py", "prof_player", found)
 
 theme.section("Leaders", f"{', '.join(f.competitions)} · {f.year_from}–{f.year_to}")
 left, right = st.columns(2, gap="large")
@@ -62,11 +59,13 @@ st.markdown(
     """
 | Page | Question it answers |
 |---|---|
+| **Player profile** | One player's batting, bowling and recent form against their whole record |
 | **Batting** | How many runs, how fast, how consistently, and how a batter gets out |
 | **Bowling** | Wickets, economy and strike rate, and how a bowler takes wickets |
 | **Player comparison** | Two players side by side, with a machine-learning forecast of the next innings |
-| **Batter vs bowler** | Who wins a specific match-up |
+| **Batter vs bowler** | Who wins a specific match-up, and a grid of many match-ups at once |
 | **Match phases** | Who performs in the powerplay, the middle overs and at the death |
 | **Batting position** | Where in the order a batter performs best |
+| **Player explorer** | Every qualifying player on any two measures, with a CSV download |
 """
 )

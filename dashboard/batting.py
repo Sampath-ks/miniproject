@@ -5,8 +5,8 @@ import streamlit as st
 
 from src.dashboard import theme
 from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters,
-                                  empty_note, fmt, line, metric_row, player_picker, run, scatter,
-                                  share_bars, style_fig, table)
+                                  empty_note, file_slug, fmt, line, metric_row, player_name,
+                                  player_picker, run, scatter, share_bars, style_fig, table)
 
 theme.page_header("Batting", "Runs, tempo and consistency, split by competition and season.",
                   eyebrow="Analysis")
@@ -89,7 +89,8 @@ with tab_player:
                                         "opponent": "Opponent", "position": "Pos",
                                         "runs": "Runs", "balls": "Balls", "fours": "4s",
                                         "sixes": "6s", "strike_rate": "SR",
-                                        "dismissal": "Dismissal"}, height=420)
+                                        "dismissal": "Dismissal"}, height=420,
+                      download=file_slug(player_name(pid), "batting-innings"))
 
 with tab_board:
     c1, c2, _ = st.columns([1, 1, 1])
@@ -107,4 +108,5 @@ with tab_board:
         table(board, {"name": "Player", "innings": "Inns", "runs": "Runs", "balls": "Balls",
                       "average": "Avg", "strike_rate": "SR", "highest": "HS", "fifties": "50s",
                       "hundreds": "100s", "fours": "4s", "sixes": "6s",
-                      "boundary_pct": "Boundary %"}, height=460)
+                      "boundary_pct": "Boundary %"}, height=460,
+              download=file_slug("batting-leaderboard", f"min{int(min_balls)}"))

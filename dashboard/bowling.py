@@ -4,8 +4,8 @@ import streamlit as st
 
 from src.dashboard import theme
 from src.dashboard.common import (COMPETITION_COLORS, bar, chart, current_filters,
-                                  empty_note, fmt, line, metric_row, player_picker, run,
-                                  scatter, share_bars, table)
+                                  empty_note, file_slug, fmt, line, metric_row, player_name,
+                                  player_picker, run, scatter, share_bars, table)
 
 theme.page_header("Bowling", "Wickets, economy and control, split by competition and season.",
                   eyebrow="Analysis")
@@ -77,6 +77,11 @@ with tab_player:
                             "average": "Avg", "strike_rate": "SR", "maidens": "Maidens",
                             "four_wkt_hauls": "4w+", "dot_pct": "Dot %", "wides": "Wides",
                             "noballs": "No-balls"})
+            with st.expander("Every innings"):
+                table(run("bowling_innings", pid, f).iloc[::-1],
+                      {"date": "Date", "competition": "Comp", "opponent": "Opponent",
+                       "balls": "Balls", "runs": "Runs", "wickets": "Wkts", "economy": "Econ"},
+                      height=420, download=file_slug(player_name(pid), "bowling-innings"))
 
 with tab_board:
     c1, c2, _ = st.columns([1, 1, 1])
@@ -96,4 +101,4 @@ with tab_board:
         table(board, {"name": "Player", "innings": "Inns", "overs": "Overs", "wickets": "Wkts",
                       "economy": "Econ", "average": "Avg", "strike_rate": "SR",
                       "dot_pct": "Dot %", "four_wkt_hauls": "4w+", "maidens": "Maidens"},
-              height=460)
+              height=460, download=file_slug("bowling-leaderboard", f"min{int(min_balls)}"))

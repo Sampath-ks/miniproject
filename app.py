@@ -36,12 +36,14 @@ PAGES = PROJECT_ROOT / "dashboard"
 pages = {
     "": [st.Page(PAGES / "home.py", title="Overview", default=True)],
     "Analysis": [
+        st.Page(PAGES / "profile.py", title="Player profile"),
         st.Page(PAGES / "batting.py", title="Batting"),
         st.Page(PAGES / "bowling.py", title="Bowling"),
         st.Page(PAGES / "compare.py", title="Player comparison"),
         st.Page(PAGES / "matchups.py", title="Batter vs bowler"),
         st.Page(PAGES / "phases.py", title="Match phases"),
         st.Page(PAGES / "positions.py", title="Batting position"),
+        st.Page(PAGES / "explorer.py", title="Player explorer"),
     ],
     "Machine learning": [st.Page(PAGES / "models.py", title="Model report")],
     "Reference": [st.Page(PAGES / "data.py", title="Data & methodology")],

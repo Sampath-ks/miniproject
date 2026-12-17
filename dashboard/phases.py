@@ -2,9 +2,11 @@
 
 import streamlit as st
 
+from src.analytics import grids
 from src.dashboard import theme
-from src.dashboard.common import (PHASE_COLORS, bar, chart, current_filters, empty_note, hbar,
-                                  hchart, player_picker, run, share_bars, table)
+from src.dashboard.common import (PHASE_COLORS, bar, chart, current_filters, empty_note, file_slug,
+                                  hbar, hchart, heatmap, player_name, player_picker, run,
+                                  share_bars, table)
 
 theme.page_header("Match phases",
                   "Powerplay (overs 1-6), middle overs (7-15) and death (16-20). "
@@ -12,6 +14,26 @@ theme.page_header("Match phases",
                   "approximate (see Data & methodology).", eyebrow="Analysis")
 f = current_filters()
 ORDER = {"phase": ["powerplay", "middle", "death"]}
+MIN_CELL_BALLS = 30   # a season-phase cell needs 5 overs before it is coloured
+
+
+def season_grid(pid: int, role: str) -> None:
+    """Seasons down, phases across: strike rate (batting) or economy (bowling)."""
+    df = run("phase_by_year", pid, f, role)
+    if df.empty or df["year"].nunique() < 2:
+        return
+    what, digits = ("Strike rate", 0) if role == "bat" else ("Economy", 2)
+    g = grids.season_phase_grid(df, ORDER["phase"], MIN_CELL_BALLS, what, digits)
+    theme.section("Phase by season", what.lower())
+    c_grid, c_note = st.columns([1.3, 1], gap="large")
+    with c_grid:
+        chart(heatmap(g.z, g.text, g.hover, title=f"{what} by season and phase"),
+              key=f"ph_{role}_grid")
+    with c_note:
+        theme.chart_note(f"cells with fewer than {MIN_CELL_BALLS} balls are left empty",
+                         caveat=("lighter = faster scoring" if role == "bat" else
+                                 "lighter = more expensive (higher economy)"))
+
 
 tab_player, tab_board = st.tabs(["Player by phase", "Phase leaderboards"])
 
@@ -57,8 +79,9 @@ with tab_player:
                                  color_map=PHASE_COLORS, order=ORDER["phase"]),
                       key=f"ph_{role}_share")
                 theme.chart_note(f"{int(df[share_col].sum()):,} {share}")
+            season_grid(pid, role)
             theme.section("Numbers")
-            table(df, cols)
+            table(df, cols, download=file_slug(player_name(pid), role, "phases"))
 
 with tab_board:
     c1, c2, c3 = st.columns(3)
@@ -78,7 +101,7 @@ with tab_board:
         with c5:
             table(board, {"name": "Player", "runs": "Runs", "balls": "Balls", "outs": "Outs",
                           "average": "Avg", "strike_rate": "SR", "boundaries": "4s+6s"},
-                  height=520)
+                  height=520, download=file_slug(phase, "batting-leaders"))
     else:
         c4, c5 = st.columns([1, 1], gap="medium")
         with c4:
@@ -88,4 +111,4 @@ with tab_board:
         with c5:
             table(board, {"name": "Player", "overs": "Overs", "runs": "Runs", "wickets": "Wkts",
                           "economy": "Econ", "average": "Avg", "strike_rate": "SR"},
-                  height=520)
+                  height=520, download=file_slug(phase, "bowling-leaders"))

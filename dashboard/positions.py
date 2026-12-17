@@ -5,9 +5,9 @@ import streamlit as st
 
 from src.analytics.queries import best_position
 from src.dashboard import theme
-from src.dashboard.common import (bar, chart, current_filters, empty_note, fmt, get_models,
-                                  metric_row, models_missing_note, player_picker, run,
-                                  scatter, table)
+from src.dashboard.common import (bar, chart, current_filters, empty_note, file_slug, fmt,
+                                  get_models, metric_row, models_missing_note, player_name,
+                                  player_picker, run, scatter, table)
 
 theme.page_header("Batting position",
                   "Where in the order a batter has performed best so far. Position is the order "
@@ -95,7 +95,8 @@ is not used here (see Model report).
     table(df, {"position": "Position", "innings": "Inns", "runs": "Runs", "balls": "Balls",
                "outs": "Outs", "average": "Avg", "strike_rate": "SR", "impact": "Impact",
                "highest": "HS", "fifties": "50s", "hundreds": "100s",
-               "boundary_pct": "Boundary %"})
+               "boundary_pct": "Boundary %"},
+          download=file_slug(player_name(pid), "batting-positions"))
 
     with st.expander("Can machine learning predict the best position? (tested: not with this data)"):
         bundle = get_models()

@@ -31,6 +31,7 @@ import sys
 import time
 import urllib.request
 import zipfile
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
@@ -160,7 +161,9 @@ def build(raw: Path, db: Path) -> None:
 def check_database(db: Path) -> list[str]:
     """Problems that block promotion (empty list = fine)."""
     problems = []
-    with sqlite3.connect(db) as c:
+    # closing(), not "with connect()": the latter leaves the file open, and
+    # Windows then refuses to rename it during --promote
+    with closing(sqlite3.connect(db)) as c:
         if (r := c.execute("PRAGMA integrity_check").fetchone()[0]) != "ok":
             problems.append(f"integrity_check: {r}")
         if c.execute("PRAGMA foreign_key_check").fetchall():

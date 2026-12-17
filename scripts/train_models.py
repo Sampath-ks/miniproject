@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+from contextlib import closing
 import time
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def train(db_path: Path = DB_PATH, model_path: Path = MODEL_PATH,
     """Train on ``db_path``, save the bundle to ``model_path`` and the evaluation
     to ``report_path``, print the summary, and return the bundle."""
     start = time.time()
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn:
         bundle = models.train_all(conn)
         # best-position experiment: evaluated on held-out players, reported only
         bundle.metrics["best_position"] = position_model.train(

@@ -21,6 +21,7 @@ import argparse
 import json
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pandas as pd
@@ -83,7 +84,12 @@ def season_table(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
 
 
 def compare(old_db: Path, new_db: Path) -> dict:
-    old_c, new_c = sqlite3.connect(old_db), sqlite3.connect(new_db)
+    # closed explicitly: an open handle stops the file being renamed on Windows
+    with closing(sqlite3.connect(old_db)) as old_c, closing(sqlite3.connect(new_db)) as new_c:
+        return _compare(old_c, new_c)
+
+
+def _compare(old_c: sqlite3.Connection, new_c: sqlite3.Connection) -> dict:
     om, nm = matches(old_c), matches(new_c)
     common = set(om["mid"]) & set(nm["mid"])
     added = nm[~nm["mid"].isin(om["mid"])].sort_values("date")

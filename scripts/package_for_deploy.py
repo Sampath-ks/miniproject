@@ -11,6 +11,7 @@ import gzip
 import shutil
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -27,8 +28,10 @@ def main() -> int:
         return 1
 
     # make sure the copy is a consistent, compact snapshot
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("PRAGMA integrity_check").fetchone()
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            print("The database failed its integrity check; not packaging it.")
+            return 1
     DEPLOY_DIR.mkdir(exist_ok=True)
     with DB_PATH.open("rb") as fin, gzip.open(DEPLOY_DB, "wb", compresslevel=9) as fout:
         shutil.copyfileobj(fin, fout, length=1 << 20)

@@ -13,6 +13,18 @@ import pandas as pd
 from src.cricket_rules import rules
 
 
+def concat_frames(frames: list) -> pd.DataFrame:
+    """``pd.concat`` without the deprecated all-NA rule: each frame's entirely
+    missing columns are dropped before joining (the join fills them back with
+    missing values) and the original column order is restored. Result dtypes
+    then come only from columns that hold values, as before."""
+    if not frames:
+        return pd.DataFrame()
+    order = list(dict.fromkeys(c for f in frames for c in f.columns))
+    trimmed = [f.loc[:, f.notna().any()] if len(f) else f for f in frames]
+    return pd.concat(trimmed, ignore_index=True).reindex(columns=order)
+
+
 def _ratio(num: pd.Series, den: pd.Series, scale: float = 1.0) -> pd.Series:
     """num / den * scale, rounded to 2 dp; NULL when den is 0."""
     out = num.astype(float) / den.replace(0, np.nan).astype(float) * scale
@@ -47,7 +59,7 @@ def _dismissals(d: pd.DataFrame) -> pd.DataFrame:
                                   "other_wicket_type": "dismissal_type"})
     other["bowler_id"] = pd.NA
     parts = [p for p in (primary, other) if not p.empty]
-    out = pd.concat(parts, ignore_index=True) if parts else primary.assign(bowler_id=None)
+    out = concat_frames(parts) if parts else primary.assign(bowler_id=None)
     out["is_out"] = (~out["dismissal_type"].isin(rules.NOT_OUT_KINDS)).astype(int)
     credited = out["dismissal_type"].isin(rules.BOWLER_WICKETS)
     out["dismissed_by_id"] = out["bowler_id"].where(credited)

@@ -237,7 +237,7 @@ def build_database(raw_dir: Path, db_path: Path, sources: List[Source] = SOURCES
     innings_df = pd.DataFrame(innings_rows)
     innings_df.insert(0, "innings_id", range(1, len(innings_df) + 1))
 
-    deliveries = pd.concat(delivery_frames, ignore_index=True)
+    deliveries = stats.concat_frames(delivery_frames)
     deliveries = deliveries.merge(
         innings_df[["innings_id", "match_id", "innings_number"]],
         left_on=["match_id", "innings"], right_on=["match_id", "innings_number"])

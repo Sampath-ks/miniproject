@@ -109,6 +109,9 @@ def _season_level(test: pd.DataFrame, pred_col: str, actual_col: str,
         return {"player_seasons": int(len(agg))}
 
     def rank_corr(col: str) -> float:
+        # a constant column has no rank correlation: NaN, without numpy's divide warning
+        if agg[col].nunique() < 2 or agg["actual"].nunique() < 2:
+            return float("nan")
         return round(float(agg[col].rank().corr(agg["actual"].rank())), 3)
 
     return {

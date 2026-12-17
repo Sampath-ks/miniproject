@@ -111,3 +111,10 @@ def test_wordmark_asset_exists_and_is_outlined() -> None:
     svg = (ROOT / "assets" / "wordmark.svg").read_text(encoding="utf-8")
     assert "<text" not in svg          # outlines, so no web font is needed
     assert 'aria-label="Cricket Analytics"' in svg
+
+
+def test_keyboard_focus_has_a_visible_ring() -> None:
+    # 2px accent outline (8.3:1 on the darkest surface) on keyboard focus only
+    assert "a:focus-visible:focus-visible" in theme._CSS and "button:focus-visible:focus-visible" in theme._CSS
+    assert f"outline: 2px solid {theme.ACCENT}" in theme._CSS
+    assert ":focus {" not in theme._CSS          # mouse focus is left alone

@@ -24,7 +24,7 @@ theme.tiles([
 ], hero_size=True)
 
 theme.section("Find a player", "profile, recent form and links to the full records")
-c_find, c_open, _ = st.columns([1.4, 0.7, 1.9], vertical_alignment="bottom")
+c_find, c_open, _ = st.columns([1.4, 1.1, 1.5], vertical_alignment="bottom")
 with c_find:
     found = player_picker("Player", f, key="home_find")
 if found is not None and c_open.button("Open profile", type="primary", width="stretch"):
@@ -48,7 +48,7 @@ comps = run("competitions")
 c1, c2 = st.columns([1, 1.4], gap="large")
 with c1:
     fig = bar(comps, "code", "matches", color="code", color_map=COMPETITION_COLORS,
-              title="Matches by competition", height=300, fmt_spec=",")
+              title="Matches", height=300, fmt_spec=",")
     chart(fig, key="home_comps")
 with c2:
     table(comps, {"code": "Code", "name": "Competition", "matches": "Matches",

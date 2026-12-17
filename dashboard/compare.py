@@ -13,7 +13,7 @@ theme.page_header("Player comparison",
                   "with a machine-learning forecast of the next innings.", eyebrow="Analysis")
 f = current_filters()
 
-c0, c1, c2 = st.columns([0.8, 1, 1])
+c0, c1, c2 = st.columns([1, 1, 1])
 with c0:
     mode = st.segmented_control("Compare", ["Batters", "Bowlers"], default="Batters",
                                 key="cmp_mode") or "Batters"
@@ -119,7 +119,7 @@ if bundle is None:
 
 from src.machine_learning import models as ml  # noqa: E402
 
-c1, c2, _ = st.columns([1, 1, 1])
+c1, c2, _ = st.columns([1, 1.2, 0.8])
 comp = c1.selectbox("Competition", ["IPL", "T20I", "SMAT"], key=f"ml_comp_{role}",
                     format_func=COMPETITION_LABELS.get)
 inn = c2.segmented_control("Innings", [1, 2], default=1, key=f"ml_inn_{role}",

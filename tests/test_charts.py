@@ -46,7 +46,7 @@ def test_legend_has_no_title_and_clears_the_chart_title():  # B5
 def test_value_labels_have_headroom():
     df = pd.DataFrame({"name": ["A", "B"], "runs": [13299, 11356]})
     h = common.hbar(df, "runs", "name")
-    assert h.layout.xaxis.range[1] == pytest.approx(13299 * common.HEADROOM)
+    assert h.layout.xaxis.range[1] == pytest.approx(13299 * common.HBAR_HEADROOM)
     v = common.bar(df, "name", "runs")
     assert v.layout.yaxis.range[1] == pytest.approx(13299 * common.HEADROOM)
 

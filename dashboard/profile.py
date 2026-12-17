@@ -86,7 +86,7 @@ if has_bat:
         labels = [f"{r.date} v {r.opponent}: {r.runs}{'*' if r.dismissal == 'not out' else ''}"
                   f" ({r.balls} balls)" for r in last.itertuples()]
         rec = bf.iloc[-1]["runs_per_innings"]
-        _form_chart(last["runs"], labels, f"Runs in the last {len(last)} innings",
+        _form_chart(last["runs"], labels, f"Runs, last {len(last)} innings",
                     (rec, f"whole record {rec:.1f} per innings"), fmt_spec=",.0f",
                     key="prof_bat_form")
     with c2:
@@ -116,7 +116,7 @@ if has_bowl:
         labels = [f"{r.date} v {r.opponent}: {r.wickets}/{r.runs} in {r.balls} balls"
                   for r in last.itertuples()]
         rec = wf.iloc[-1]["economy"]
-        _form_chart(econ, labels, f"Economy in the last {len(last)} innings",
+        _form_chart(econ, labels, f"Economy, last {len(last)} innings",
                     (rec, f"whole record {rec:.2f}; lower is better"), fmt_spec=".2f",
                     key="prof_bowl_form")
     with c2:

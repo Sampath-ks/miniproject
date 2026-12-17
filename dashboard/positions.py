@@ -87,7 +87,7 @@ is not used here (see Model report).
                             f"position with {min_inns}+ innings")
 
     chart(scatter(df, "average", "strike_rate", "innings", "pos_label", text="pos_label",
-                  title="Average against strike rate by position (bubble size = innings)",
+                  title="Average v strike rate by position",
                   x_title="Batting average", y_title="Strike rate", height=400),
           key="pos_scatter")
 

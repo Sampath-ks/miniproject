@@ -145,9 +145,10 @@ _CSS = f"""
 .strip .lbl {{ font-size: 13px; font-weight: 500; color: {INK_3}; }}
 .strip, .vs, .fc, .bignum {{ font-variant-numeric: tabular-nums; }}
 .strip .val {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 36px; line-height: 1.1;
-               color: {INK}; margin-top: {SPACE[1]}px; letter-spacing: 0; }}
+               color: {INK}; margin-top: {SPACE[1]}px; letter-spacing: 0; white-space: nowrap; }}
 .strip .note {{ font-size: 13px; color: {INK_3}; margin-top: 2px; }}
-.strip.big .val {{ font-size: 44px; }}
+/* a figure never breaks across lines ("552,37 / 6"); it shrinks on narrow screens instead */
+.strip.big .val {{ font-size: clamp(30px, 3.4vw, 44px); }}
 
 /* ---------- section header ---------- */
 .sec {{ display: flex; flex-wrap: wrap; align-items: baseline; column-gap: {SPACE[4]}px;
@@ -222,6 +223,14 @@ _CSS = f"""
 
 /* ---------- chart footnote: n, unit, caveat ---------- */
 .chart-note {{ font-size: 13px; color: {INK_3}; margin: -{SPACE[2]}px 0 {SPACE[4]}px; line-height: 1.5; }}
+
+/* ---------- keyboard focus: a clear ring on everything reached with Tab ---------- */
+/* :focus-visible only, so mouse clicks stay quiet. Streamlit's own focus cue on
+   links and toolbar buttons is a faint background, too weak to see. */
+/* the pseudo-class is doubled to outrank Streamlit's "outline: none" without !important */
+a:focus-visible:focus-visible, button:focus-visible:focus-visible,
+[role="tab"]:focus-visible:focus-visible, summary:focus-visible:focus-visible,
+[tabindex]:focus-visible:focus-visible {{ outline: 2px solid {ACCENT}; outline-offset: 2px; border-radius: {RADIUS["sm"]}px; }}
 
 @media (max-width: 640px) {{
   /* the top bar carries the logo on phones and sits over the page */

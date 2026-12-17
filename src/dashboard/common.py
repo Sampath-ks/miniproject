@@ -164,7 +164,8 @@ def metric_row(items: list[tuple]) -> None:
     theme.tiles([(i[0], i[1] if isinstance(i[1], str) else fmt(i[1]), *i[2:]) for i in items])
 
 
-HEADROOM = 1.16   # space above the tallest bar for its value label
+HEADROOM = 1.16        # space above the tallest bar for its value label
+HBAR_HEADROOM = 1.3    # horizontal labels need more: they sit beside narrow, side-by-side charts
 
 
 def style_fig(fig, height: int = 340, hover: str = "closest", legend: bool = True):
@@ -186,15 +187,15 @@ def year_axis(fig, years: pd.Series) -> None:
     """Years as numbers on a linear axis, never rotated: a tick every 1, 2 or 5 years."""
     lo, hi = int(years.min()), int(years.max())
     span = hi - lo
-    step = 1 if span <= 7 else 2 if span <= 14 else 5
+    step = 1 if span <= 6 else 2 if span <= 10 else 5   # about 6 ticks at most: never rotated
     fig.update_xaxes(type="linear", tickformat="d", dtick=step, tick0=lo - lo % step,
                      range=[lo - 0.6, hi + 0.6])
 
 
-def _headroom(fig, axis: str, values: pd.Series) -> None:
+def _headroom(fig, axis: str, values: pd.Series, room: float = HEADROOM) -> None:
     top = pd.to_numeric(values, errors="coerce").max()
     if pd.notna(top) and top > 0:
-        (fig.update_yaxes if axis == "y" else fig.update_xaxes)(range=[0, top * HEADROOM])
+        (fig.update_yaxes if axis == "y" else fig.update_xaxes)(range=[0, top * room])
 
 
 def bar(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: str = "",
@@ -232,9 +233,9 @@ def hbar(df: pd.DataFrame, x: str, y: str, title: str = "", height: int = 420,
     fig.update_traces(marker_color=colors, marker_line_width=0, textposition="outside",
                       cliponaxis=False, textfont=dict(color=theme.INK, size=12),
                       hovertemplate=f"%{{y}}<br><b>%{{x:{fmt_spec}}}</b><extra></extra>")
-    fig.update_xaxes(title=None, showgrid=True, gridcolor=theme.GRID)
+    fig.update_xaxes(title=None, showgrid=True, gridcolor=theme.GRID, nticks=4)
     fig.update_yaxes(title=None, gridcolor="rgba(0,0,0,0)", autorange="reversed")
-    _headroom(fig, "x", df[x])
+    _headroom(fig, "x", df[x], HBAR_HEADROOM)
     return style_fig(fig, height, legend=False)
 
 

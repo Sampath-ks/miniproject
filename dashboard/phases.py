@@ -27,7 +27,7 @@ def season_grid(pid: int, role: str) -> None:
     theme.section("Phase by season", what.lower())
     c_grid, c_note = st.columns([1.3, 1], gap="large")
     with c_grid:
-        chart(heatmap(g.z, g.text, g.hover, title=f"{what} by season and phase"),
+        chart(heatmap(g.z, g.text, g.hover, title="By season and phase"),
               key=f"ph_{role}_grid")
     with c_note:
         theme.chart_note(f"cells with fewer than {MIN_CELL_BALLS} balls are left empty",
@@ -38,7 +38,7 @@ def season_grid(pid: int, role: str) -> None:
 tab_player, tab_board = st.tabs(["Player by phase", "Phase leaderboards"])
 
 with tab_player:
-    c1, c2, _ = st.columns([0.8, 1, 1.2])
+    c1, c2, _ = st.columns([1.25, 1, 0.75])
     with c1:
         role_label = st.segmented_control("Role", ["Batting", "Bowling"], default="Batting",
                                           key="ph_role") or "Batting"
@@ -67,7 +67,8 @@ with tab_player:
         if df.empty:
             empty_note()
         else:
-            grid = st.columns(4, gap="small")
+            # 2 x 2, so the phase names stay horizontal on tablets
+            grid = [c for _ in range(2) for c in st.columns(2, gap="medium")]
             for col, (metric, title) in zip(grid, charts):
                 with col:
                     chart(bar(df, "phase", metric, color="phase", color_map=PHASE_COLORS,

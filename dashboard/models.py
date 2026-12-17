@@ -135,6 +135,7 @@ theme.callout(
 
 # ---------------------------------------------------------------- per target
 COMPARE = ["model", "last10", "career"]
+SHORT = {"model": "ML model", "last10": "Last 10 innings", "career": "Career average"}
 for key, t in targets.items():
     title, unit = TITLES[key]
     theme.section(title, f"{t['pooled']['model']['n']:,} test innings")
@@ -142,10 +143,12 @@ for key, t in targets.items():
     plot = bs[bs["method"].isin(COMPARE)].dropna(subset=["pre_season_mae"]).assign(
         Method=lambda d: d["method"].map(LABELS))
     if not plot.empty:
+        # short legend names, so the legend fits on one row on a phone
+        plot = plot.assign(Method=plot["method"].map(SHORT).fillna(plot["Method"]))
         fig = line(plot, "test_year", "pre_season_mae", color="Method",
-                   title=f"Pre-season forecast error by test season ({unit}, lower is better)",
-                   height=320, y_fmt=".2f")
+                   title="Pre-season error by test season", height=320, y_fmt=".2f")
         chart(fig, key=f"ml_season_{key}")
+        theme.chart_note(unit=f"error in {unit}", caveat="lower is better")
     pooled = pd.DataFrame([
         {"Method": LABELS.get(k, k), "Innings": v["n"], "Per-innings MAE": v["innings_mae"],
          "Per-innings RMSE": v["innings_rmse"], "Bias": v["bias"],

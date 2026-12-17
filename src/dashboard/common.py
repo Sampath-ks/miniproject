@@ -6,8 +6,10 @@ import sqlite3
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from src.analytics import queries
@@ -290,12 +292,93 @@ def scatter(df: pd.DataFrame, x: str, y: str, size: str, hover_name: str, title:
     return style_fig(fig, height, legend=False)
 
 
-def table(df: pd.DataFrame, columns: dict, height: Optional[int] = None) -> None:
-    """Show selected columns with friendly headers."""
+def table(df: pd.DataFrame, columns: dict, height: Optional[int] = None,
+          download: Optional[str] = None) -> None:
+    """Show selected columns with friendly headers. ``download`` (a file name
+    without extension) adds a CSV download of exactly the columns shown."""
     cols = [c for c in columns if c in df.columns]
+    shown = df[cols].rename(columns=columns)
     kwargs = {"height": height} if height else {}
-    st.dataframe(df[cols].rename(columns=columns), hide_index=True, width="stretch",
-                 placeholder="-", **kwargs)
+    st.dataframe(shown, hide_index=True, width="stretch", placeholder="-", **kwargs)
+    if download:
+        st.download_button("Download CSV", data=to_csv(shown), file_name=f"{download}.csv",
+                           mime="text/csv", key=f"dl_{download}", on_click="ignore")
+
+
+def to_csv(df: pd.DataFrame) -> bytes:
+    """UTF-8 CSV with a byte-order mark, so Excel reads names with accents correctly."""
+    return df.to_csv(index=False).encode("utf-8-sig")
+
+
+def file_slug(*parts) -> str:
+    """Safe file name from labels, e.g. ('V Kohli', 'innings') -> 'v-kohli_innings'."""
+    clean = ["".join(ch if ch.isalnum() else "-" for ch in str(p).lower()).strip("-")
+             for p in parts if p not in (None, "")]
+    return "_".join("-".join(filter(None, c.split("-"))) for c in clean)
+
+
+def _hex_rgb(h: str) -> tuple:
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def scale_color(stops: list, t: float) -> str:
+    """Colour at position ``t`` (0-1) of a list of (position, hex) stops."""
+    t = min(1.0, max(0.0, t))
+    for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+        if t <= p1:
+            k = 0 if p1 == p0 else (t - p0) / (p1 - p0)
+            a, b = _hex_rgb(c0), _hex_rgb(c1)
+            return "#" + "".join(f"{round(x + (y - x) * k):02X}" for x, y in zip(a, b))
+    return stops[-1][1]
+
+
+def _luminance(h: str) -> float:
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (ch(v) for v in _hex_rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def label_color(fill: str) -> str:
+    """Ink or canvas text, whichever contrasts more with the cell fill."""
+    lum = _luminance(fill)
+    on_ink = (_luminance(theme.INK) + 0.05) / (lum + 0.05)
+    on_canvas = (lum + 0.05) / (_luminance(theme.CANVAS) + 0.05)
+    return theme.INK if on_ink >= on_canvas else theme.CANVAS
+
+
+def heatmap(z: pd.DataFrame, text: pd.DataFrame, hover: pd.DataFrame, title: str = "",
+            stops: Optional[list] = None, zmin: Optional[float] = None,
+            zmax: Optional[float] = None, height: Optional[int] = None):
+    """Cell grid. ``z`` holds the colour values (NaN = no cell, e.g. too few balls),
+    ``text`` the label printed in each cell and ``hover`` the tooltip. Each label is
+    drawn in ink or canvas colour, whichever reads better on its fill."""
+    stops = stops or theme.SEQUENTIAL
+    vals = z.to_numpy(dtype=float)
+    lo = np.nanmin(vals) if zmin is None and np.isfinite(vals).any() else (zmin or 0)
+    hi = np.nanmax(vals) if zmax is None and np.isfinite(vals).any() else (zmax or 1)
+    span = (hi - lo) or 1
+    xs, ys = [str(c) for c in z.columns], [str(r) for r in z.index]
+    fig = go.Figure(go.Heatmap(
+        z=vals, x=xs, y=ys, zmin=lo, zmax=hi, xgap=2, ygap=2, showscale=False,
+        colorscale=[[p, c] for p, c in stops], text=hover.to_numpy(),
+        hovertemplate="%{text}<extra></extra>"))
+    for i in range(len(ys)):
+        for j in range(len(xs)):
+            v = vals[i, j]
+            if np.isfinite(v):
+                # by index: a label such as "2008" would be read as position 2008
+                fig.add_annotation(x=j, y=i, text=str(text.iat[i, j]), showarrow=False,
+                                   font=dict(size=12, color=label_color(
+                                       scale_color(stops, (v - lo) / span))))
+    fig.update_xaxes(type="category", title=None, side="top", showgrid=False)
+    fig.update_yaxes(type="category", title=None, autorange="reversed", showgrid=False)
+    fig.update_layout(title=title, plot_bgcolor="rgba(0,0,0,0)")
+    style_fig(fig, height or 90 + 36 * len(ys), legend=False)
+    fig.update_layout(margin=dict(l=8, r=16, t=84, b=8))   # room for the top axis
+    return fig
 
 
 def chart(fig, key: Optional[str] = None) -> None:

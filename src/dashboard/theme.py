@@ -50,6 +50,10 @@ COMPETITION = {"IPL": SERIES[0], "SMAT": SERIES[1], "T20I": SERIES[2], "All": "#
 PLAYER_A, PLAYER_B = SERIES[0], SERIES[1]
 # phases are ordered -> one-hue ordinal ramp
 PHASE = {"powerplay": "#9DC8F7", "middle": "#338CED", "death": "#1B64BE"}
+# heatmaps: magnitude -> one hue, dark (low) to light (high);
+# polarity -> two poles around a neutral close to the surface
+SEQUENTIAL = [(0.0, "#16263A"), (0.5, "#2F6FB8"), (1.0, "#9DC8F7")]
+DIVERGING = [(0.0, "#338CED"), (0.5, "#2A323D"), (1.0, "#E76624")]
 
 # status colours are reserved for states; they always come with a text label
 STATUS = {"warning": "#D9A441", "error": "#E5675A", "info": INK_3}

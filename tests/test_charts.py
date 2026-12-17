@@ -84,3 +84,27 @@ def test_lines_are_straight(yearly):
 
 def test_no_donut_helper_left():
     assert not hasattr(common, "donut")
+
+
+def test_heatmap_labels_sit_on_their_cells():
+    z = pd.DataFrame([[120.0, None], [140.0, 180.0]], index=[2008, 2009],
+                     columns=["powerplay", "death"])
+    text = z.apply(lambda c: c.map(lambda v: "" if pd.isna(v) else f"{v:.0f}"))
+    fig = common.heatmap(z, text, text)
+    anns = fig.layout.annotations
+    assert len(anns) == 3                                   # the empty cell gets no label
+    assert {(a.x, a.y) for a in anns} == {(0, 0), (0, 1), (1, 1)}
+    assert list(fig.data[0].y) == ["2008", "2009"]
+
+
+def test_heatmap_label_colour_contrasts_with_fill():
+    for fill in ("#16263A", "#9DC8F7", "#E76624", "#2A323D"):
+        ink = common.label_color(fill)
+        ratio = ((max(common._luminance(ink), common._luminance(fill)) + 0.05)
+                 / (min(common._luminance(ink), common._luminance(fill)) + 0.05))
+        assert ratio >= 4.5, (fill, ink, ratio)
+
+
+def test_csv_download_helpers():
+    assert common.file_slug("V Kohli", "batting-innings") == "v-kohli_batting-innings"
+    assert common.to_csv(pd.DataFrame({"a": [1]})).startswith(b"\xef\xbb\xbfa")

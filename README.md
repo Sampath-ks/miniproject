@@ -139,13 +139,19 @@ Spot checks against official records: IPL career wickets to 2025 (Chahal 221, Bh
 
 | Page | What it shows |
 |---|---|
-| Home | Dataset overview, top run-scorers and wicket-takers |
-| Batting analysis | Player profile by competition and season, dismissal types, score distribution, all innings; leaderboard |
-| Bowling analysis | Player profile, wickets/economy by season, wicket types, best figures; leaderboard |
-| Player comparison | Two batters or bowlers side by side: overall, by competition, by year, by phase |
-| Batter vs bowler | Head-to-head record with a verdict; a batter's or bowler's best and worst match-ups |
-| Match phases | Powerplay / middle / death profile for a player; phase leaderboards |
-| Best batting position | Average, strike rate and impact (avg x SR / 100) per position; recommended position |
+| Overview | Dataset scale, player search, top run-scorers and wicket-takers, coverage |
+| Player profile | One player's batting and bowling, and the last 5 / 10 / 20 innings against the whole record |
+| Batting | By competition and season, how innings end, score distribution, every innings; leaderboard |
+| Bowling | By competition and season, how wickets come, best figures, every innings; leaderboard |
+| Player comparison | Two batters or bowlers side by side, with next-innings forecasts and 80% ranges |
+| Batter vs bowler | Head-to-head record; a player's best and worst match-ups; a batters x bowlers grid |
+| Match phases | Powerplay / middle / death for a player, a season x phase grid; phase leaderboards |
+| Batting position | Average, strike rate and impact (avg x SR / 100) per position; best historical position |
+| Player explorer | Every qualifying player on any two measures, with medians |
+| Model report | How the forecasts were tested season by season, and when the model is used |
+| Data & methodology | Source, coverage, known gaps and how every statistic is calculated |
+
+Every main table has a **Download CSV** button that exports exactly the columns shown.
 
 "Indian players" = anyone who played SMAT or represented India in a T20I. Queries live in `src/analytics/queries.py`; pages in `dashboard/`.
 

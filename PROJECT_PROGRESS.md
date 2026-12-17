@@ -9,10 +9,61 @@ Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Audit: [PROJECT_AUDIT.md
 | 1. Data correctness and provenance | Done, approved |
 | 2. ML evaluation rebuild | Done, approved |
 | 3. Design system | Done, approved |
-| 4. Page redesign and chart fixes | Done, awaiting review |
-| 5. Features (profiles, explorer, form, heatmaps, CSV) | Not started |
+| 4. Page redesign and chart fixes | Done, approved |
+| 5. Features (profiles, explorer, form, heatmaps, CSV) | Done, awaiting review |
 | 6. Performance, CI, refresh script | Not started |
 | 7. Tests and documentation | Not started |
+
+## Phase 5: new features (17 December 2026)
+
+All features reuse the existing database and query layer; no new dependency, no new data.
+
+### Done
+
+- **CSV export**: `table(..., download=...)` adds a "Download CSV" button that exports exactly the
+  columns shown (UTF-8 with BOM so Excel keeps accented names; no page rerun on click). Used on the
+  leaderboards, every-innings tables (batting and, new, bowling), match-ups, phase tables, batting
+  positions, recent form, the match-up grid and the explorer.
+- **Player profile** (new page): who the player is over the whole database (matches per
+  competition, span, latest team, whether they meet the Indian-player rule), batting and bowling
+  headline figures, and **recent form**: the last 5 / 10 / 20 innings against the whole record,
+  with a bar chart of the last 20 innings and the whole-record rate as a dashed line. A window is
+  shown only when the player has that many innings. Overview's player search now opens it.
+- **Player explorer** (new page): every player with a minimum number of balls, on any two
+  measures, with median lines, up to 8 named players, and a sortable, downloadable table.
+- **Heatmaps**:
+  - Match phases: a season x phase grid (strike rate or economy). Seasons run down the side, so it
+    also reads on a phone. Cells with fewer than 30 balls are left empty and say so on hover.
+  - Batter vs bowler, new "Match-up grid" tab (moved here from Phase 4): chosen batters x chosen
+    bowlers. Colour = strike rate against the pooled strike rate of the pairs shown (orange =
+    batter faster, blue = slower); pairs under the minimum balls (default 18) stay empty.
+  - Cell labels switch between ink and canvas colour so each meets 4.5:1 on its fill.
+- New code: `src/analytics/form.py` (recent form), `src/analytics/grids.py` (grid cells and the
+  sample-size rule), queries `bowling_innings`, `player_identity`, `phase_by_year`,
+  `matchup_matrix`; helpers `heatmap`, `to_csv`, `file_slug` in `src/dashboard/common.py`.
+
+### Verification
+
+- New tests: `tests/test_form.py` (12: form windows, not-outs, empty input, bowling form, the four
+  new queries on the synthetic database, both grid builders) and 3 more in `tests/test_charts.py`
+  (heatmap labels on the right cells, label contrast, CSV helpers). Page smoke tests now include
+  Data, Player profile and Player explorer. Full suite: 141 passed.
+- AppTest: all 11 pages plus variants, 0 failures.
+- A real CSV download from the explorer in headless Chrome produced
+  `explorer_batters_min300.csv` with the table's headers and rows.
+- Query times on the real database: match-up grid (10 x 10) 0.42 s, season x phase 17 ms,
+  identity 2 ms.
+- Screenshots at 1440 and 390 px; no horizontal overflow at 390 or 320 px on any of the 11 pages.
+- Bug found and fixed while checking: heatmap labels were placed by name, and Plotly read a year
+  label such as "2008" as position 2008, which squashed the grid. Labels are now placed by index
+  (covered by a test).
+
+### Limits
+
+- The match-up grid uses players with 300+ balls under the filters; with "Indian players only"
+  on, overseas bowlers are not offered. Turn it off to include them.
+- Recent form follows the sidebar filters, so "last 10" means the last 10 innings in the chosen
+  competitions and seasons.
 
 ## Phase 4: chart fixes and page pass (17 December 2026)
 

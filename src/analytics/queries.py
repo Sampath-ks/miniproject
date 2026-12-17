@@ -186,7 +186,7 @@ def batting_innings(conn, player_id: int, f: Filters) -> pd.DataFrame:
         JOIN teams opp ON opp.team_id = CASE WHEN m.team1_id = b.team_id
                                              THEN m.team2_id ELSE m.team1_id END
         WHERE {where} AND b.player_id = ?
-        ORDER BY m.match_date""", params + [player_id])
+        ORDER BY m.match_date, m.match_id""", params + [player_id])
 
 
 def dismissal_types(conn, player_id: int, f: Filters) -> pd.DataFrame:
@@ -461,6 +461,103 @@ def best_position(df: pd.DataFrame, min_innings: int = 5) -> Optional[pd.Series]
         return None
     scored = ok.assign(impact=(ok["average"] * ok["strike_rate"] / 100).round(2))
     return scored.sort_values("impact", ascending=False).iloc[0]
+
+
+# ---------------------------------------------------------------------------
+# player profile, recent form, heatmaps
+# ---------------------------------------------------------------------------
+
+def bowling_innings(conn, player_id: int, f: Filters) -> pd.DataFrame:
+    """Every bowling innings in date order (for recent form)."""
+    where, params = f.where()
+    return _df(conn, f"""
+        SELECT m.match_date AS date, c.code AS competition, opp.name AS opponent,
+               w.legal_balls AS balls, w.runs_conceded AS runs, w.wickets, w.economy
+        FROM bowling_stats w
+        JOIN matches m ON m.match_id = w.match_id
+        JOIN competitions c ON c.competition_id = m.competition_id
+        JOIN teams opp ON opp.team_id = CASE WHEN m.team1_id = w.team_id
+                                             THEN m.team2_id ELSE m.team1_id END
+        WHERE {where} AND w.player_id = ?
+        ORDER BY m.match_date, m.match_id""", params + [player_id])
+
+
+def player_identity(conn, player_id: int) -> dict:
+    """Who the player is, over the whole database (filters are not applied):
+    name, matches, first/last match date, matches per competition, most recent
+    team and whether they meet the Indian-player rule."""
+    name = conn.execute("SELECT name FROM players WHERE player_id = ?",
+                        (player_id,)).fetchone()[0]
+    span = conn.execute("""
+        SELECT COUNT(DISTINCT mp.match_id), MIN(m.match_date), MAX(m.match_date)
+        FROM match_players mp JOIN matches m ON m.match_id = mp.match_id
+        WHERE mp.player_id = ?""", (player_id,)).fetchone()
+    comps = conn.execute("""
+        SELECT c.code, COUNT(DISTINCT m.match_id)
+        FROM match_players mp JOIN matches m ON m.match_id = mp.match_id
+        JOIN competitions c ON c.competition_id = m.competition_id
+        WHERE mp.player_id = ? GROUP BY c.code ORDER BY c.competition_id""",
+                         (player_id,)).fetchall()
+    last_team = conn.execute("""
+        SELECT t.name FROM match_players mp JOIN matches m ON m.match_id = mp.match_id
+        JOIN teams t ON t.team_id = mp.team_id
+        WHERE mp.player_id = ? ORDER BY m.match_date DESC, m.match_id DESC LIMIT 1""",
+                             (player_id,)).fetchone()
+    indian = conn.execute(f"SELECT 1 FROM ({INDIAN_PLAYERS_SQL}) WHERE player_id = ?",
+                          (player_id,)).fetchone() is not None
+    return {"name": name, "matches": span[0] or 0, "first_match": span[1],
+            "last_match": span[2], "competitions": dict(comps),
+            "last_team": last_team[0] if last_team else None, "indian": indian}
+
+
+def phase_by_year(conn, player_id: int, f: Filters, role: str = "bat") -> pd.DataFrame:
+    """Season x phase totals for one player: strike rate when batting,
+    economy when bowling. Balls exclude wides (batting) or count legal balls
+    only (bowling), as elsewhere."""
+    where, params = f.where()
+    if role == "bat":
+        df = _df(conn, f"""
+            SELECT CAST(substr(m.match_date, 1, 4) AS INTEGER) AS year, d.phase,
+                   SUM(d.runs_off_bat) AS runs, SUM(d.wides = 0) AS balls
+            FROM deliveries d JOIN matches m USING (match_id)
+            JOIN innings i ON i.innings_id = d.innings_id
+            WHERE {where} AND d.striker_id = ? AND i.is_super_over = 0
+            GROUP BY year, d.phase""", params + [player_id])
+        df["value"] = (df["runs"] * 100 / df["balls"].where(df["balls"] > 0)).round(1)
+        return df
+    df = _df(conn, f"""
+        SELECT CAST(substr(m.match_date, 1, 4) AS INTEGER) AS year, d.phase,
+               SUM(d.runs_off_bat + d.wides + d.noballs) AS runs, SUM(d.is_legal) AS balls
+        FROM deliveries d JOIN matches m USING (match_id)
+        JOIN innings i ON i.innings_id = d.innings_id
+        WHERE {where} AND d.bowler_id = ? AND i.is_super_over = 0
+        GROUP BY year, d.phase""", params + [player_id])
+    df["value"] = (df["runs"] * 6 / df["balls"].where(df["balls"] > 0)).round(2)
+    return df
+
+
+def matchup_matrix(conn, f: Filters, batter_ids: Sequence[int],
+                   bowler_ids: Sequence[int]) -> pd.DataFrame:
+    """Every batter x bowler pair among the given players that has met.
+    Dismissals are bowler-credited wickets, as in ``head_to_head``."""
+    if not batter_ids or not bowler_ids:
+        return pd.DataFrame(columns=["batter_id", "bowler_id", "balls", "runs", "dismissals",
+                                     "strike_rate"])
+    where, params = f.where()
+    bats, bowls = ",".join("?" * len(batter_ids)), ",".join("?" * len(bowler_ids))
+    df = _df(conn, f"""
+        SELECT d.striker_id AS batter_id, d.bowler_id,
+               SUM(d.wides = 0) AS balls, SUM(d.runs_off_bat) AS runs,
+               SUM(CASE WHEN d.player_dismissed_id = d.striker_id
+                   AND d.wicket_type IN {_BOWLER_WKTS} THEN 1 ELSE 0 END) AS dismissals
+        FROM deliveries d JOIN matches m USING (match_id)
+        JOIN innings i ON i.innings_id = d.innings_id
+        WHERE {where} AND i.is_super_over = 0
+              AND d.striker_id IN ({bats}) AND d.bowler_id IN ({bowls})
+        GROUP BY d.striker_id, d.bowler_id""",
+             params + list(batter_ids) + list(bowler_ids))
+    df["strike_rate"] = (df["runs"] * 100 / df["balls"].where(df["balls"] > 0)).round(1)
+    return df
 
 
 # ---------------------------------------------------------------------------

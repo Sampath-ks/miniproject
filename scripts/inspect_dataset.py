@@ -18,8 +18,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import config
-from src.ingestion.inspect_dataset import DatasetInspector
+from src.config import config  # noqa: E402
+from src.ingestion.inspect_dataset import DatasetInspector  # noqa: E402
 
 
 def parse_arguments() -> argparse.Namespace:

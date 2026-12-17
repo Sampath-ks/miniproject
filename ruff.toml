@@ -1,0 +1,9 @@
+# Lint settings for `ruff check .` (run locally and in CI).
+target-version = "py310"
+line-length = 120
+extend-exclude = ["data", "deploy", "reports"]
+
+[lint]
+# pyflakes (F) and pycodestyle errors (E); style beyond that is not enforced
+select = ["E", "F"]
+ignore = ["E501"]   # long lines are allowed (SQL, URLs)

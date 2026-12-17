@@ -1,0 +1,5 @@
+# Development: the app's requirements plus test and lint tools.
+#   pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.1.1
+ruff==0.14.10

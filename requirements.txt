@@ -1,6 +1,9 @@
-# Cricket Performance Analytics
-# Versions pinned to the ones the saved model was trained with (Python 3.10),
-# so the hosted app can load deploy/performance.joblib without retraining.
+# Cricket Performance Analytics: what the dashboard needs to run.
+# Streamlit Community Cloud installs this file (it runs Python 3.14).
+# Development tools (tests, lint) are in requirements-dev.txt.
+#
+# scikit-learn is pinned to the version the saved model (deploy/performance.joblib)
+# was trained with; if it cannot be loaded, the app retrains once on start-up.
 
 streamlit==1.65.0
 pandas==2.3.3
@@ -10,6 +13,3 @@ numpy==2.2.6; python_version < "3.11"
 numpy==2.3.4; python_version >= "3.11"
 plotly==7.2.0
 scikit-learn==1.7.2
-
-# development only
-pytest>=8.0.0

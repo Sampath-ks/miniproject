@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 from unittest import mock
 
-import pytest
 
 from src.config import AppConfig, load_dotenv_file
 

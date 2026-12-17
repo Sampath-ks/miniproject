@@ -1,0 +1,83 @@
+/* App chrome: Streamlit's own top bar, filter bar, buttons and inputs in the
+   Apple Sports-inspired language. Injected by ui.inject_shell_css(); tokens
+   mirror theme.py. Only stable data-testid hooks and st-key-* classes (our own
+   widget keys) are targeted, never generated class names. */
+:root {
+  --ci-canvas: #08090B; --ci-surface: #18191D; --ci-raised: #232428; --ci-line: #2C2D32;
+  --ci-ink: #F5F5F7; --ci-ink-2: #B4B4BA; --ci-ink-3: #8E8E95; --ci-accent: #30D158;
+  --ci-ease: cubic-bezier(.23, 1, .32, 1);
+  --ci-spring: linear(0, 0.0571, 0.1793, 0.3192, 0.4533, 0.571, 0.6691, 0.7483, 0.8106, 0.8587, 0.8954, 0.9231, 0.9437, 0.959, 0.9703, 0.9785, 0.9845, 0.9889, 0.992, 0.9943, 0.9959, 0.9971, 0.9979, 0.9985, 0.999, 1);
+}
+html, body, .stApp { font-feature-settings: "tnum" 1, "cv11" 1; -webkit-font-smoothing: antialiased; }
+
+/* ---------- top bar: translucent material, content scrolls under it ---------- */
+[data-testid="stHeader"] {
+  background: rgba(8, 9, 11, .78);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-testid="stHeader"] { background: var(--ci-canvas); backdrop-filter: none; }
+}
+[data-testid="stTopNavLinkContainer"] { position: relative; z-index: 1; }
+[data-testid="stTopNavLink"] {
+  background: transparent !important; border-radius: 999px; padding: 6px 14px !important;
+  transition: color 180ms var(--ci-ease);
+}
+[data-testid="stTopNavLink"] p { font-size: 14px !important; font-weight: 600 !important; color: var(--ci-ink-3);
+                                 letter-spacing: -0.005em; transition: color 180ms var(--ci-ease); }
+[data-testid="stTopNavLink"][aria-current="page"] p { color: var(--ci-accent); }
+@media (hover: hover) and (pointer: fine) {
+  [data-testid="stTopNavLink"]:hover p { color: var(--ci-ink); }
+}
+/* the sliding selection pill (shell.js); sits behind the links */
+.ci-navpill { position: absolute; top: 50%; left: 0; height: 32px; margin-top: -16px; width: 1px;
+              border-radius: 999px; background: var(--ci-raised); pointer-events: none; z-index: 0;
+              box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); opacity: 0;
+              transition: transform 520ms var(--ci-spring), width 520ms var(--ci-spring); }
+@media (prefers-reduced-motion: reduce) { .ci-navpill { transition: none; } }
+/* ---------- filter bar: what is in force, and a Filters popover ---------- */
+.st-key-ci_filterbar { margin-bottom: 12px; }
+.ci-ctx { margin: 0 !important; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0;
+          font-size: 14px; color: var(--ci-ink-3); }
+.ci-ctx b { color: var(--ci-ink); font-weight: 600; }
+.ci-ctx span::before { content: ""; display: inline-block; width: 3px; height: 3px; border-radius: 50%;
+                       background: var(--ci-ink-3); vertical-align: middle; margin: 0 10px 2px; }
+.st-key-ci_filterbar [data-testid="stPopover"] button {
+  height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--ci-surface);
+  border: 0; font-weight: 600;
+}
+[data-testid="stPopoverBody"] { background: var(--ci-surface); border: 1px solid var(--ci-line);
+                                border-radius: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+
+/* ---------- buttons: pills; the primary one carries the accent ---------- */
+.stButton button, .stDownloadButton button, .stLinkButton a { border-radius: 999px; font-weight: 600; }
+.stButton button[kind="secondary"] { background: var(--ci-surface); border-color: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .stButton button[kind="secondary"]:hover { background: var(--ci-raised); color: var(--ci-ink); border-color: transparent; }
+  .stButton button[kind="primary"]:hover { filter: brightness(1.08); }
+}
+
+/* ---------- Overview search: one rounded field, buttons beside it ---------- */
+.st-key-ov_search { max-width: 760px; margin: 8px 0 40px; }
+.st-key-ov_search .st-key-home_find { flex: 1 1 320px; }
+.st-key-ov_search .react-aria-ComboBox [role="group"] { min-height: 48px; border-radius: 999px; padding-left: 12px;
+                                                        background: var(--ci-surface); border-color: transparent;
+                                                        transition: box-shadow 160ms var(--ci-ease); }
+.st-key-ov_search .react-aria-ComboBox [role="group"]:focus-within { box-shadow: 0 0 0 2px var(--ci-accent); }
+.st-key-ov_search input { font-size: 16px; font-weight: 600; }
+.st-key-ov_search label p { font-size: 13px; font-weight: 500; color: var(--ci-ink-3); }
+.st-key-ov_search [data-testid="stTooltipIcon"] { display: none; }
+.st-key-ov_search .stButton button { min-height: 48px; padding: 0 22px; }
+
+/* the overview's components are full-bleed inside the content column */
+.st-key-ov_hero, .st-key-ov_board { width: 100%; }
+
+@media (max-width: 640px) {
+  .ci-ctx { font-size: 13px; }
+  .st-key-ov_search { margin-bottom: 28px; flex-wrap: wrap; }
+  .st-key-ov_search > [data-testid="stElementContainer"] { flex: 1 1 0; min-width: 0; width: auto; }
+  .st-key-ov_search > .st-key-home_find { flex: 1 1 100%; }
+  .st-key-ov_search .stButton button { width: 100%; }
+}

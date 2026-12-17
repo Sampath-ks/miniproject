@@ -17,13 +17,14 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.dashboard import theme  # noqa: E402
 from src.dashboard.bootstrap import ensure_artifacts  # noqa: E402
-from src.dashboard.common import (db_ready, filter_context, probe_reduced_motion,  # noqa: E402
-                                  sidebar_filters)
+from src.dashboard import ui  # noqa: E402
+from src.dashboard.common import (db_ready, filter_bar, filter_context,  # noqa: E402
+                                  probe_reduced_motion)
 
-# "auto": sidebar open on desktop, closed on phones so it never covers the page
 st.set_page_config(page_title="Cricket Performance Analytics", layout="wide",
-                   initial_sidebar_state="auto")
+                   initial_sidebar_state="collapsed")
 theme.inject_css()
+ui.inject_shell_css()
 
 
 @st.cache_resource(show_spinner="Preparing the database (first start only)...")
@@ -34,26 +35,26 @@ def _prepare() -> list[str]:
 _prepare()
 
 PAGES = PROJECT_ROOT / "dashboard"
-pages = {
-    "": [st.Page(PAGES / "home.py", title="Overview", default=True)],
-    "Analysis": [
-        st.Page(PAGES / "profile.py", title="Player profile"),
-        st.Page(PAGES / "batting.py", title="Batting"),
-        st.Page(PAGES / "bowling.py", title="Bowling"),
-        st.Page(PAGES / "compare.py", title="Player comparison"),
-        st.Page(PAGES / "matchups.py", title="Batter vs bowler"),
-        st.Page(PAGES / "phases.py", title="Match phases"),
-        st.Page(PAGES / "positions.py", title="Batting position"),
-        st.Page(PAGES / "explorer.py", title="Player explorer"),
-    ],
-    "Machine learning": [st.Page(PAGES / "models.py", title="Model report")],
-    "Reference": [st.Page(PAGES / "data.py", title="Data & methodology")],
-}
+# one flat row of short names in the top bar: every analysis one click away
+pages = [
+    st.Page(PAGES / "home.py", title="Overview", default=True),
+    st.Page(PAGES / "profile.py", title="Players"),
+    st.Page(PAGES / "compare.py", title="Compare"),
+    st.Page(PAGES / "batting.py", title="Batting"),
+    st.Page(PAGES / "bowling.py", title="Bowling"),
+    st.Page(PAGES / "matchups.py", title="Matchups"),
+    st.Page(PAGES / "phases.py", title="Phases"),
+    st.Page(PAGES / "positions.py", title="Positions"),
+    st.Page(PAGES / "explorer.py", title="Explorer"),
+    st.Page(PAGES / "models.py", title="Models"),
+    st.Page(PAGES / "data.py", title="Data"),
+]
 
 theme.sidebar_brand()
-nav = st.navigation(pages)
+nav = st.navigation(pages, position="top")
 probe_reduced_motion()
+ui.shell()
 if db_ready():
-    f = sidebar_filters()
+    f = filter_bar()
     st.session_state["context"] = filter_context(f)
     nav.run()

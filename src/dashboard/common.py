@@ -82,26 +82,36 @@ def run(query: str, *args, **kwargs):
 # filters
 # ---------------------------------------------------------------------------
 
-def sidebar_filters() -> Filters:
-    """Render the global filters in the sidebar and return them."""
+def filter_bar() -> Filters:
+    """The global filters, compact: what is in force as one line of text, and a
+    Filters popover to change it. Same widget keys as before, so every page and
+    test reads them unchanged."""
     lo, hi = run("year_bounds")
-    with st.sidebar:
-        st.markdown('<div class="kicker">Filters</div>', unsafe_allow_html=True)
-        comps = st.multiselect(
-            "Competitions", options=list(COMPETITION_LABELS),
-            default=list(COMPETITION_LABELS), format_func=COMPETITION_LABELS.get,
-            key="flt_comps",
-        )
-        years = st.slider("Seasons (year)", lo, hi, (lo, hi), key="flt_years")
-        indian = st.toggle("Indian players only", value=True, key="flt_indian",
-                           help="Players who played SMAT or represented India in a T20I.")
-        meta = run("meta")
-        updated = meta.get("downloaded_on")
-        st.caption(f"Ball-by-ball data from Cricsheet"
-                   f"{f', updated {updated}' if updated else ''}. Some matches are missing "
-                   f"from the source; see Data & methodology.")
-    f = Filters(competitions=tuple(comps) or tuple(COMPETITION_LABELS),
+    with st.container(key="ci_filterbar", horizontal=True, vertical_alignment="center",
+                      gap="small"):
+        ctx = st.empty()
+        with st.popover("Filters", key="ci_filters"):
+            comps = st.pills(
+                "Competitions", options=list(COMPETITION_LABELS), selection_mode="multi",
+                default=list(COMPETITION_LABELS), format_func=COMPETITION_LABELS.get,
+                key="flt_comps",
+            )
+            years = st.slider("Seasons", lo, hi, (lo, hi), key="flt_years")
+            indian = st.toggle("Indian players only", value=True, key="flt_indian",
+                               help="Players who played SMAT or represented India in a T20I.")
+            meta = run("meta")
+            updated = meta.get("downloaded_on")
+            st.caption(f"Ball-by-ball data from Cricsheet"
+                       f"{f', updated {updated}' if updated else ''}. Some matches are missing "
+                       f"from the source; see Data & methodology.")
+    f = Filters(competitions=tuple(c for c in COMPETITION_LABELS if c in (comps or ()))
+                or tuple(COMPETITION_LABELS),
                 year_from=years[0], year_to=years[1], indian_only=indian)
+    names = ", ".join(COMPETITION_LABELS[c] for c in f.competitions)
+    span = str(f.year_from) if f.year_from == f.year_to else f"{f.year_from}\u2013{f.year_to}"
+    ctx.markdown(f'<p class="ci-ctx"><b>{names}</b><span>{span}</span>'
+                 f'<span>{"Indian players" if f.indian_only else "All players"}</span></p>',
+                 unsafe_allow_html=True)
     st.session_state["filters"] = f
     return f
 

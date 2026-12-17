@@ -2,11 +2,11 @@
 
 st.logo shows the logo as an <img>, which cannot use web fonts, so the letters
 are converted to SVG paths once, here. Development-only: needs fontTools and
-the Barlow Condensed SemiBold font file (SIL Open Font License), neither of
-which the app itself uses:
+the Inter font file (SIL Open Font License), neither of which the app itself
+uses. A variable Inter file is instanced at Bold, display optical size:
 
     pip install fonttools
-    python scripts/build_wordmark.py path/to/BarlowCondensed-SemiBold.ttf
+    python scripts/build_wordmark.py path/to/Inter[opsz,wght].ttf
 """
 
 from __future__ import annotations
@@ -20,16 +20,23 @@ from fontTools.ttLib import TTFont
 
 OUT = Path(__file__).resolve().parents[1] / "assets" / "wordmark.svg"
 TEXT = "Cricket Analytics"
-INK, ACCENT = "#E8EDF4", "#A8C686"
+INK, ACCENT = "#F5F5F7", "#30D158"   # theme.INK, theme.ACCENT
 HEIGHT = 32          # st.logo size="large" is 32 px tall at most
-CAP = 19.0           # cap height in px
+CAP = 15.0           # cap height in px
 MARK_W = 22          # stumps mark width
 GAP = 10             # between mark and text
-TRACK = 0.2          # extra letter spacing in px
+TRACK = -0.35        # tight tracking, as display type wants at this weight
 
 
 def text_path(font_file: str) -> tuple[str, float]:
     font = TTFont(font_file)
+    if "fvar" in font:   # variable font: fix Bold at the display optical size
+        from fontTools.varLib.instancer import instantiateVariableFont
+        axes = {a.axisTag: a for a in font["fvar"].axes}
+        loc = {"wght": 700}
+        if "opsz" in axes:
+            loc["opsz"] = axes["opsz"].maxValue
+        font = instantiateVariableFont(font, loc)
     glyphs = font.getGlyphSet()
     cmap = font.getBestCmap()
     hmtx = font["hmtx"]

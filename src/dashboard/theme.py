@@ -29,19 +29,19 @@ import streamlit as st
 # ---------------------------------------------------------------------------
 # tokens (keep .streamlit/config.toml in step)
 # ---------------------------------------------------------------------------
-CANVAS = "#0C1016"
-SURFACE = "#151B24"
-RAISED = "#1C2430"
-SIDEBAR = "#10151D"
-BORDER = "#29323E"
-HAIRLINE = "#1F2731"
-INK = "#E8EDF4"          # 13.3:1 on RAISED (worst ground)
-INK_2 = "#AEB8C5"        # 7.8:1
-INK_3 = "#8B97A7"        # 5.3:1 - labels only
-ACCENT = "#A8C686"
+CANVAS = "#08090B"
+SURFACE = "#18191D"
+RAISED = "#232428"
+SIDEBAR = "#0E0F12"
+BORDER = "#2C2D32"
+HAIRLINE = "#1E1F23"
+INK = "#F5F5F7"          # 14.2:1 on RAISED (worst ground)
+INK_2 = "#B4B4BA"        # 7.5:1
+INK_3 = "#8E8E95"        # 4.8:1 - labels only
+ACCENT = "#30D158"       # the one bright accent (Apple Sports-inspired)
 GRID = HAIRLINE
-BASELINE = "#3A4553"
-MUTED_MARK = "#3A4553"   # de-emphasised marks in highlight charts
+BASELINE = "#3A3B41"
+MUTED_MARK = "#3A3B41"   # de-emphasised marks in highlight charts
 RING = CANVAS            # ring around markers: the ground charts sit on
 
 # validated: lightness band, chroma, CVD separation, contrast >= 3:1 on SURFACE
@@ -62,7 +62,7 @@ SPACE = {1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64}
 RADIUS = {"sm": 4, "md": 6, "lg": 8}
 
 FONT = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
-FONT_DISPLAY = "'Barlow Condensed', 'Arial Narrow', Inter, sans-serif"
+FONT_DISPLAY = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
 FONT_MONO = "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace"
 
 # a forecast's range is shown only when it has been calibrated (see intervals.py)
@@ -105,7 +105,7 @@ PLOTLY_CONFIG = {"displayModeBar": False, "scrollZoom": False}
 # ---------------------------------------------------------------------------
 _CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@400;500&display=swap');
 
 /* ---------- Streamlit hooks (the only Streamlit selectors) ---------- */
 /* 1. content width and equal side margins */

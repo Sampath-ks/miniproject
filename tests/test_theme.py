@@ -81,8 +81,13 @@ def test_no_entrance_animations() -> None:
 
 def test_streamlit_selectors_are_few_and_listed() -> None:
     # audit F5: Streamlit internals are styled in one documented place only
-    hooks = re.findall(r'\[data-(?:testid|baseweb)[^\]]*\]|\[class\*=', theme._CSS)
-    assert len(hooks) <= 3, hooks
+    # every Streamlit selector is one of these documented hooks (see "Streamlit hooks"
+    # in theme.py); a new one must be added here on purpose
+    allowed = {'[data-testid="stMainBlockContainer"]', '[data-testid="stMultiSelectTagsContainer"]',
+               '[data-testid="stSidebarNavLink"]'}
+    hooks = set(re.findall(r'\[data-(?:testid|baseweb)[^\]]*\]|\[class\*=', theme._CSS))
+    assert hooks <= allowed, hooks - allowed
+    assert "[class*=" not in theme._CSS           # never generated class names
 
 
 def test_no_tracked_capitals() -> None:
@@ -118,3 +123,16 @@ def test_keyboard_focus_has_a_visible_ring() -> None:
     assert "a:focus-visible:focus-visible" in theme._CSS and "button:focus-visible:focus-visible" in theme._CSS
     assert f"outline: 2px solid {theme.ACCENT}" in theme._CSS
     assert ":focus {" not in theme._CSS          # mouse focus is left alone
+
+
+def test_filter_chips_are_neutral_and_readable() -> None:
+    # Streamlit's default (white on the accent) is about 2:1; ink on raised is 13:1
+    assert contrast(theme.INK, theme.RAISED) >= 7
+    assert f"background: {theme.RAISED}; color: {theme.INK}" in theme._CSS
+
+
+def test_motion_is_gated() -> None:
+    css = theme._CSS
+    press = css.index("transform: scale(.97)")
+    assert css.rfind("prefers-reduced-motion: no-preference", 0, press) != -1
+    assert "transition: all" not in css and "ease-in;" not in css

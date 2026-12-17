@@ -106,6 +106,18 @@ def sidebar_filters() -> Filters:
     return f
 
 
+def filter_context(f: Filters) -> list[str]:
+    """The filters in force as short HTML-safe phrases for the page header."""
+    import html
+
+    comps = [COMPETITION_LABELS.get(c, c) for c in f.competitions]
+    every = len(comps) == len(COMPETITION_LABELS)
+    years = f"{f.year_from}" if f.year_from == f.year_to else f"{f.year_from}\u2013{f.year_to}"
+    return [f"<b>{html.escape(' \u00b7 '.join(comps))}</b>" + ("" if not every else ""),
+            f"<b>{years}</b>",
+            "Indian players" if f.indian_only else "All players"]
+
+
 def current_filters() -> Filters:
     return st.session_state.get("filters", Filters())
 
@@ -208,6 +220,8 @@ def bar(df: pd.DataFrame, x: str, y: str, color: Optional[str] = None, title: st
                  text_auto=fmt_spec if labels else False, **kw)
     if color is None:
         fig.update_traces(marker_color=theme.SERIES[0])
+    if df[x].nunique() <= 3 and kw.get("barmode") != "group":
+        fig.update_layout(bargap=0.55)   # two or three bars: slimmer, not half-page blocks
     series = color is not None and color != x
     extra = "%{fullData.name}" if series else ""
     fig.update_traces(marker_line_width=0, textposition="outside", cliponaxis=False,
@@ -388,9 +402,35 @@ def heatmap(z: pd.DataFrame, text: pd.DataFrame, hover: pd.DataFrame, title: str
     return fig
 
 
+REDUCED_MOTION_COOKIE = "rm"   # "0" = motion is fine, "1" = reduce; set by app.py
+_PROBE = ("<script>try{document.cookie='" + REDUCED_MOTION_COOKIE + "='+"
+          "(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0)+"
+          "';path=/;max-age=31536000;SameSite=Lax'}catch(e){}</script>")
+
+
+def motion_ok() -> bool:
+    """True only when the browser has said it does not ask for reduced motion.
+    Unknown (first visit, cookies blocked) counts as reduced: a visitor who asked
+    for less motion is never animated by mistake."""
+    try:
+        return st.context.cookies.get(REDUCED_MOTION_COOKIE) == "0"
+    except Exception:
+        return False
+
+
+def probe_reduced_motion() -> None:
+    """Record the browser's prefers-reduced-motion in a cookie (read on the next
+    page load by ``motion_ok``). Runs once per session."""
+    if not st.session_state.get("_rm_probed"):
+        st.session_state["_rm_probed"] = True
+        st.html(_PROBE, unsafe_allow_javascript=True)
+
+
 def chart(fig, key: Optional[str] = None) -> None:
-    """Render a Plotly figure. A stable ``key`` lets Plotly animate between states
-    (e.g. when the player changes) instead of redrawing from scratch."""
+    """Render a Plotly figure. A stable ``key`` lets Plotly tween between states
+    (e.g. when the player changes) instead of redrawing from scratch; the tween is
+    off for visitors who ask for reduced motion."""
+    fig.update_layout(transition=dict(duration=280 if motion_ok() else 0, easing="cubic-out"))
     st.plotly_chart(fig, width="stretch", config=theme.PLOTLY_CONFIG, key=key)
 
 

@@ -114,6 +114,15 @@ _CSS = f"""
 /* 2. Streamlit greys the page while a rerun is in flight; that flash reads as
       lag. The running indicator (top right) still shows that work is happening. */
 [data-stale="true"] {{ opacity: 1 !important; transition: none !important; }}
+/* 3. filter chips: Streamlit fills them with the accent and white text (about 2:1,
+      below AA) and they became the loudest thing on every page. Neutral chips,
+      ink text: the accent stays for the one thing that matters on a page. */
+[data-testid="stMultiSelectTagsContainer"] [role="group"] > span {{
+  background: {RAISED}; color: {INK}; border: 1px solid {BORDER}; border-radius: {RADIUS["sm"]}px; }}
+/* 4. active page in the navigation: a 2px accent rule on the left edge, the
+      product's one accent used as a position marker (aria-current is the
+      accessible state Streamlit already sets) */
+[data-testid="stSidebarNavLink"][aria-current="page"] {{ box-shadow: inset 2px 0 0 {ACCENT}; }}
 
 /* Our headings are real h1/h2 elements; Streamlit's markdown styles h1/h2 by
    element, so our classes are doubled to win on specificity, not !important. */
@@ -126,15 +135,21 @@ _CSS = f"""
 .pg-title.pg-title {{ font-size: 40px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.1;
             color: {INK}; margin: 0; padding: 0; }}
 .pg-sub {{ color: {INK_2}; font-size: 16px; line-height: 1.6; margin: {SPACE[3]}px 0 0; }}
+/* the analytical context (filters in force) under every title: a terminal-style
+   readout, so the sidebar never has to be opened to know what is shown */
+.ctx {{ font-family: {FONT_MONO}; font-size: 13px; color: {INK_3}; margin: {SPACE[3]}px 0 0;
+        display: flex; flex-wrap: wrap; gap: {SPACE[1]}px {SPACE[3]}px; }}
+.ctx b {{ color: {INK_2}; font-weight: 500; }}
 
-/* ---------- hero (home only) ---------- */
-.hero {{ padding: {SPACE[7]}px 0 {SPACE[6]}px; border-bottom: 1px solid {BORDER};
-         margin-bottom: {SPACE[6]}px; }}
+/* ---------- masthead (Overview only): an editorial front page, not a landing hero ---------- */
+.hero {{ padding: {SPACE[6]}px 0 {SPACE[5]}px; }}
 .hero-title.hero-title {{ font-family: {FONT_DISPLAY}; font-weight: 600; text-transform: none;
-               font-size: clamp(44px, 6vw, 72px); line-height: 1.05; letter-spacing: -0.01em;
-               color: {INK}; margin: 0; padding: 0; max-width: 16ch; }}
-.hero-sub.hero-sub {{ color: {INK_2}; font-size: 18px; line-height: 1.6; max-width: 62ch;
-             margin: {SPACE[5]}px 0 0; }}
+               font-size: clamp(40px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.005em;
+               color: {INK}; margin: 0; padding: 0; max-width: 18ch; }}
+.hero-sub.hero-sub {{ color: {INK_2}; font-size: 17px; line-height: 1.6; max-width: 60ch;
+             margin: {SPACE[4]}px 0 0; }}
+/* ---------- page index (Overview): links with one line each, in two columns ---------- */
+.ix-desc {{ font-size: 14px; color: {INK_3}; line-height: 1.5; margin: -{SPACE[1]}px 0 {SPACE[4]}px; }}
 
 /* ---------- stat strip: one ruled row, no boxes ---------- */
 .strip {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -179,11 +194,12 @@ _CSS = f"""
 .bignum .sub b {{ color: {INK}; font-weight: 600; }}
 
 /* ---------- player identity ---------- */
-.ident {{ display: flex; align-items: baseline; gap: {SPACE[3]}px; flex-wrap: wrap; }}
+.ident {{ display: flex; align-items: baseline; gap: {SPACE[2]}px {SPACE[4]}px; flex-wrap: wrap;
+          margin: {SPACE[4]}px 0 {SPACE[4]}px; }}
 .ident .chip {{ width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none;
                 transform: translateY(-2px); }}
-.ident .name {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 28px; line-height: 1.1;
-                color: {INK}; }}
+.ident .name {{ font-family: {FONT_DISPLAY}; font-weight: 600; font-size: 34px; line-height: 1.05;
+                color: {INK}; white-space: nowrap; }}
 .ident .meta {{ font-size: 14px; color: {INK_3}; }}
 
 /* ---------- scorecard (two players) ---------- */
@@ -232,7 +248,20 @@ a:focus-visible:focus-visible, button:focus-visible:focus-visible,
 [role="tab"]:focus-visible:focus-visible, summary:focus-visible:focus-visible,
 [tabindex]:focus-visible:focus-visible {{ outline: 2px solid {ACCENT}; outline-offset: 2px; border-radius: {RADIUS["sm"]}px; }}
 
+/* ---------- interaction feedback ---------- */
+/* A pressed button scales to 0.97 for 100 ms (ease-out): the press is felt at once.
+   Hover colour changes only where a real pointer can hover. Both are left out
+   entirely when the visitor asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {{
+  button {{ transition: transform 100ms cubic-bezier(.23, 1, .32, 1); }}
+  button:active:not(:disabled) {{ transform: scale(.97); }}
+}}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {{
+  a {{ transition: background-color 150ms ease, color 150ms ease; }}
+}}
+
 @media (max-width: 640px) {{
+  .ident .name {{ font-size: 28px; white-space: normal; }}
   /* the top bar carries the logo on phones and sits over the page */
   [data-testid="stMainBlockContainer"] {{ padding-top: {SPACE[8]}px; }}
   .pg-title.pg-title {{ font-size: 30px; }}
@@ -262,23 +291,33 @@ def _e(text) -> str:
     return html.escape(str(text))
 
 
-def page_header(title: str, subtitle: str = "", eyebrow: str = "") -> None:
-    """Page title with an optional kicker (the page's section) and one-line purpose."""
+def context_html() -> str:
+    """The filters in force, as set by app.py (``st.session_state["context"]``)."""
+    parts = st.session_state.get("context") or []
+    return ('<div class="ctx" aria-label="Filters in force">'
+            + "".join(f"<span>{p}</span>" for p in parts) + "</div>") if parts else ""
+
+
+def page_header(title: str, subtitle: str = "", eyebrow: str = "", context: bool = True) -> None:
+    """Page title with an optional kicker (the page's section), a one-line purpose
+    and the filters in force."""
     st.markdown(
         f'<div class="pg-head">'
         f'{f"<div class=kicker>{_e(eyebrow)}</div>" if eyebrow else ""}'
         f'<h1 class="pg-title">{_e(title)}</h1>'
         f'{f"<p class=pg-sub>{_e(subtitle)}</p>" if subtitle else ""}'
+        f'{context_html() if context else ""}'
         f"</div>", unsafe_allow_html=True)
 
 
 def hero(title: str, subtitle: str, eyebrow: str = "") -> None:
-    """Home page headline: left-aligned on the content edge, no effects."""
+    """Overview masthead: left-aligned on the content edge, no effects, with the
+    filters in force underneath."""
     st.markdown(
         f'<section class="hero">'
         f'{f"<div class=kicker>{_e(eyebrow)}</div>" if eyebrow else ""}'
         f'<h1 class="hero-title">{_e(title)}</h1>'
-        f'<p class="hero-sub">{_e(subtitle)}</p></section>', unsafe_allow_html=True)
+        f'<p class="hero-sub">{_e(subtitle)}</p>{context_html()}</section>', unsafe_allow_html=True)
 
 
 def tiles(items: list[tuple], hero_size: bool = False) -> None:

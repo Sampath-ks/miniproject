@@ -6,7 +6,7 @@
 import { masthead, figures, glossary, notes, pipeline, statement } from './type.js';
 import { bars, linesChart, scatter, heat, band, share, range } from './charts.js';
 import { rank, versus, order, timeline } from './boards.js';
-import { head } from './kit.js';
+import { head, forget } from './kit.js';
 
 /* A section heading on its own, for a section whose controls are Streamlit widgets. */
 function heading(root) {
@@ -32,4 +32,6 @@ export default function (component) {
     root.__block = make(root, (v) => root.__fire(v));
   }
   root.__block.update(data);
+  // on unmount (and only once the root has really gone) let the page be collected
+  return () => setTimeout(() => { if (!root.isConnected) forget(root); }, 0);
 }

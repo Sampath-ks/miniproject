@@ -76,6 +76,8 @@ function buildHero(root, data, st) {
     });
   };
   sc.addEventListener('scroll', onScroll, { passive: true });
+  // the scroller outlives this page: unhook on unmount (see the default export)
+  st.unscroll = () => { sc.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
   onScroll();
 
   // magnetic primary action: follows the pointer a little, springs back on leave
@@ -292,4 +294,11 @@ export default function (component) {
   st.fire = (v) => setTriggerValue('action', { ...v, t: Date.now() });
   if (data.part === 'hero') renderTop(root, data, st);
   else renderBoard(root, data, st);
+  // Streamlit calls this when the element goes. Release only once the root
+  // has really left the page, so a cleanup run around a rerun keeps the scene.
+  return () => setTimeout(() => {
+    if (root.isConnected) return;
+    st.unscroll?.(); st.unscroll = null;
+    st.stadium?.destroy(); st.stadium = null;
+  }, 0);
 }

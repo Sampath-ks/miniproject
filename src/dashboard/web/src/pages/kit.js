@@ -89,6 +89,12 @@ export function reveal(el, id) {
   io.observe(el);
 }
 
+/* Stop watching a block's headings once the block has left the page: the
+   observer is shared and lives on, so it would otherwise keep the old page. */
+export function forget(root) {
+  if (io) for (const el of root.querySelectorAll('[data-rv]')) io.unobserve(el);
+}
+
 /* A block heading: condensed display lines plus one plain sentence. */
 export function head(root, data, ...controls) {
   const t = h('h2', { class: 'sec-title' });

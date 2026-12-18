@@ -412,6 +412,7 @@ export function mountStadium(host, { reduced, mobile, area = host }) {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       renderer.dispose();
+      renderer.forceContextLoss();   // free the GPU context now, not at GC
     },
   };
 }

@@ -101,14 +101,17 @@ with tab_board:
         role_label = c2.selectbox("Role", ["Batting", "Bowling"], key="ph_board_role")
         min_balls = c3.number_input("Minimum balls", 30, 3000, 180, step=30)
     role = "bat" if role_label == "Batting" else "bowl"
-    board = run("phase_leaderboard", f, phase, role, int(min_balls)).head(25)
+    # the ranking re-sorts by any measure, so it gets every qualifier; the table
+    # and its CSV keep the top 25 by the phase's headline measure, as before
+    full = run("phase_leaderboard", f, phase, role, int(min_balls))
+    board = full.head(25)
     if board.empty:
         empty_note("players")
     elif role == "bat":
         ui.block("rank", "ph_board_bat", open=False, show=10, space="l",
                  head=dict(title=[f"{NAMES[phase]}:", "the fastest."],
                            note=f"Overs {OVERS[phase][0]}\u2013{OVERS[phase][1]}, {int(min_balls)} balls or more."),
-                 rows=rank_rows(board, ["strike_rate", "runs", "average", "boundaries", "balls"], id_col="name"),
+                 rows=rank_rows(full, ["strike_rate", "runs", "average", "boundaries", "balls"], id_col="name"),
                  sorts=[dict(key="strike_rate", label="Strike rate", digits=2), dict(key="runs", label="Runs"),
                         dict(key="average", label="Average", digits=2), dict(key="boundaries", label="Boundaries")],
                  facts=[dict(key="runs", label="runs"), dict(key="balls", label="balls")])
@@ -120,7 +123,7 @@ with tab_board:
         ui.block("rank", "ph_board_bowl", open=False, show=10, space="l",
                  head=dict(title=[f"{NAMES[phase]}:", "the tightest."],
                            note=f"Overs {OVERS[phase][0]}\u2013{OVERS[phase][1]}, {int(min_balls)} balls or more."),
-                 rows=rank_rows(board, ["economy", "wickets", "average", "strike_rate", "overs"], id_col="name"),
+                 rows=rank_rows(full, ["economy", "wickets", "average", "strike_rate", "overs"], id_col="name"),
                  sorts=[dict(key="economy", label="Economy", digits=2, asc=True), dict(key="wickets", label="Wickets"),
                         dict(key="average", label="Average", digits=2, asc=True),
                         dict(key="strike_rate", label="Strike rate", digits=2, asc=True)],

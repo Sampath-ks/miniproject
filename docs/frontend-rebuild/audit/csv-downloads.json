@@ -1,0 +1,135 @@
+{
+ "net": [
+  [
+   200,
+   "text/csv",
+   "e54e0cbd08ab28e630704d144159ec74.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "8251cf9bbc56a29d26b5f45b37502853.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "fa69a65cfe5989073c1245649e88e9e3.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "e586f2a5489a34b17992b7c780fabfe6.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "7bff003087188e439f205f9fae2a4cf3.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "9580dda672200e262fa96144e5e21bf5.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "6d9ee8e1d7ed3cd8e7fc8f650fbe0e94.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "6a5c6b82f334f44e0eb22ded0c3d3a09.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "4af0ca081c8031276625d1952a645155.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "ced902d809d95582a7ecf7fd10ca484e.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "1c08e57fe040a5696e2aa2eabd982f5a.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "796b72f12921a356251a8af77adbebe7.csv"
+  ],
+  [
+   200,
+   "text/csv",
+   "4cbfd1b819c971e846738a6972cb7d2c.csv"
+  ],
+  [
+   200,
+   "application/octet-stream",
+   "SourceSansVF-Italic.ttf.Bt9VkdQ3.woff2"
+  ],
+  [
+   200,
+   "application/octet-stream",
+   "SourceCodeVF-Upright.ttf.BjWn63N-.woff2"
+  ]
+ ],
+ "go0": "ok",
+ "e2": 0,
+ "dl0 Players": [
+  "",
+  ""
+ ],
+ "go1": "ok",
+ "e5": 1,
+ "dl1 Compare": [],
+ "go2": "ok",
+ "e8": 2,
+ "dl2 Batting": [
+  "Download CSV"
+ ],
+ "go3": "ok",
+ "e11": "ok",
+ "e12": 1,
+ "dl3 Batting/Leaderboard": [
+  "Download CSV"
+ ],
+ "go4": "ok",
+ "e15": 2,
+ "dl4 Bowling": [
+  "Download CSV"
+ ],
+ "go5": "ok",
+ "e18": "ok",
+ "e19": 1,
+ "dl5 Bowling/Leaderboard": [
+  "Download CSV"
+ ],
+ "go6": "ok",
+ "e22": 1,
+ "dl6 Matchups": [],
+ "go7": "ok",
+ "e25": 1,
+ "dl7 Phases": [
+  "Download CSV"
+ ],
+ "go8": "ok",
+ "e28": 3,
+ "dl8 Positions": [
+  "Download CSV"
+ ],
+ "go9": "ok",
+ "e31": 1,
+ "dl9 Explorer": [
+  "Download CSV"
+ ],
+ "go10": "ok",
+ "e34": 3,
+ "dl10 Models": [],
+ "go11": "ok",
+ "e37": 1,
+ "dl11 Data": [],
+ "console": []
+}

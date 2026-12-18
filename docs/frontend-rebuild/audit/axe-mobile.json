@@ -1,0 +1,166 @@
+{
+ "e0": 1,
+ "nav_Overview": "side",
+ "path_Overview": "/",
+ "e3": 1,
+ "e4": 1,
+ "Overview": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  },
+  {
+   "id": "definition-list",
+   "impact": "serious",
+   "n": 1,
+   "t": [
+    "[[\".st-key-ov_board > .stBidiComponent.st-emotion-cache-uwwqev.e2yvsj21 > .st-emotion-cache-2ktfyr.e2yvsj20 > .st-emotion-cache-uwwqev.e2yvs ::   dl element has direct children that are not allowed: p"
+   ]
+  }
+ ],
+ "nav_Players": "side",
+ "path_Players": "/",
+ "e8": 1,
+ "e9": 1,
+ "Players": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Compare": "side",
+ "path_Compare": "/profile",
+ "e13": 1,
+ "e14": 1,
+ "Compare": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Batting": "side",
+ "path_Batting": "/compare",
+ "e18": 1,
+ "e19": 1,
+ "Batting": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Bowling": "side",
+ "path_Bowling": "/batting",
+ "e23": 1,
+ "e24": 1,
+ "Bowling": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Matchups": "side",
+ "path_Matchups": "/bowling",
+ "e28": 1,
+ "e29": 1,
+ "Matchups": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Phases": "side",
+ "path_Phases": "/matchups",
+ "e33": 1,
+ "e34": 1,
+ "Phases": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Positions": "side",
+ "path_Positions": "/phases",
+ "e38": 1,
+ "e39": 1,
+ "Positions": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Explorer": "side",
+ "path_Explorer": "/positions",
+ "e43": 1,
+ "e44": 1,
+ "Explorer": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Models": "side",
+ "path_Models": "/explorer",
+ "e48": 1,
+ "e49": 1,
+ "Models": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "nav_Data": "side",
+ "path_Data": "/models",
+ "e53": 1,
+ "e54": 1,
+ "Data": [
+  {
+   "id": "aria-allowed-attr",
+   "impact": "critical",
+   "n": 1,
+   "t": [
+    "[\".stSidebar\"] ::   ARIA attribute is not allowed: aria-expanded=\"true\""
+   ]
+  }
+ ],
+ "console": []
+}

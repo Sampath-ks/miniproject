@@ -1,0 +1,181 @@
+{
+ "hook": 1,
+ "metrics": [
+  {
+   "at": "start",
+   "heapMB": 16.6,
+   "nodes": 1414,
+   "listeners": 377,
+   "docs": 5
+  },
+  {
+   "at": "Players 1",
+   "heapMB": 22.9,
+   "nodes": 2212,
+   "listeners": 438,
+   "docs": 5
+  },
+  {
+   "at": "Overview 1",
+   "heapMB": 23,
+   "nodes": 2821,
+   "listeners": 467,
+   "docs": 5
+  },
+  {
+   "at": "Players 2",
+   "heapMB": 24.8,
+   "nodes": 3580,
+   "listeners": 526,
+   "docs": 5
+  },
+  {
+   "at": "Overview 2",
+   "heapMB": 24.4,
+   "nodes": 4189,
+   "listeners": 555,
+   "docs": 5
+  },
+  {
+   "at": "Players 3",
+   "heapMB": 25.6,
+   "nodes": 4948,
+   "listeners": 614,
+   "docs": 5
+  },
+  {
+   "at": "Overview 3",
+   "heapMB": 25.1,
+   "nodes": 5557,
+   "listeners": 643,
+   "docs": 5
+  },
+  {
+   "at": "Players 4",
+   "heapMB": 26.2,
+   "nodes": 6316,
+   "listeners": 702,
+   "docs": 5
+  },
+  {
+   "at": "Overview 4",
+   "heapMB": 25.7,
+   "nodes": 6925,
+   "listeners": 731,
+   "docs": 5
+  },
+  {
+   "at": "Players 5",
+   "heapMB": 27.1,
+   "nodes": 7684,
+   "listeners": 790,
+   "docs": 5
+  },
+  {
+   "at": "Overview 5",
+   "heapMB": 26.5,
+   "nodes": 8293,
+   "listeners": 819,
+   "docs": 5
+  },
+  {
+   "at": "Players 6",
+   "heapMB": 27.6,
+   "nodes": 9052,
+   "listeners": 878,
+   "docs": 5
+  },
+  {
+   "at": "Overview 6",
+   "heapMB": 27,
+   "nodes": 9661,
+   "listeners": 907,
+   "docs": 5
+  },
+  {
+   "at": "Players 7",
+   "heapMB": 28.1,
+   "nodes": 10420,
+   "listeners": 966,
+   "docs": 5
+  },
+  {
+   "at": "Overview 7",
+   "heapMB": 27.6,
+   "nodes": 11029,
+   "listeners": 995,
+   "docs": 5
+  },
+  {
+   "at": "Players 8",
+   "heapMB": 28.7,
+   "nodes": 11788,
+   "listeners": 1054,
+   "docs": 5
+  },
+  {
+   "at": "Overview 8",
+   "heapMB": 28.3,
+   "nodes": 12397,
+   "listeners": 1083,
+   "docs": 5
+  }
+ ],
+ "b1": "ok",
+ "a1": "ok",
+ "gl1": {
+  "made": 1,
+  "alive": 1,
+  "connected": 1
+ },
+ "b2": "ok",
+ "a2": "ok",
+ "gl2": {
+  "made": 2,
+  "alive": 2,
+  "connected": 1
+ },
+ "b3": "ok",
+ "a3": "ok",
+ "gl3": {
+  "made": 3,
+  "alive": 3,
+  "connected": 1
+ },
+ "b4": "ok",
+ "a4": "ok",
+ "gl4": {
+  "made": 4,
+  "alive": 4,
+  "connected": 1
+ },
+ "b5": "ok",
+ "a5": "ok",
+ "gl5": {
+  "made": 5,
+  "alive": 5,
+  "connected": 1
+ },
+ "b6": "ok",
+ "a6": "ok",
+ "gl6": {
+  "made": 6,
+  "alive": 6,
+  "connected": 1
+ },
+ "b7": "ok",
+ "a7": "ok",
+ "gl7": {
+  "made": 7,
+  "alive": 7,
+  "connected": 1
+ },
+ "b8": "ok",
+ "a8": "ok",
+ "gl8": {
+  "made": 8,
+  "alive": 8,
+  "connected": 1
+ },
+ "console": []
+}

@@ -60,6 +60,27 @@ def overview(data: dict, key: str) -> Optional[dict[str, Any]]:
     return getattr(result, "action", None)
 
 
+def block(kind: str, key: str, **data: Any) -> Optional[dict[str, Any]]:
+    """Mount one block of an analysis page (``web/src/pages``): ``kind`` is the
+    block type (masthead, figures, bars, rank, versus, ...), ``key`` keeps its
+    element across reruns so changes animate in place. Returns the visitor's
+    action (e.g. ``{"type": "player", "id": 123}``), if any."""
+    result = _component("pages")(data={"kind": kind, "uid": key, **data}, key=key,
+                                 on_action_change=lambda: None)
+    return getattr(result, "action", None)
+
+
+def act(action: Optional[dict[str, Any]]) -> None:
+    """Follow an action from a block: open a player's profile or another page."""
+    if not action:
+        return
+    from src.dashboard.common import open_player
+    if action.get("type") == "player" and action.get("id") is not None:
+        open_player("dashboard/profile.py", "prof_player", int(action["id"]))
+    elif action.get("type") == "page" and str(action.get("page", "")).startswith("dashboard/"):
+        st.switch_page(action["page"])
+
+
 def shell() -> None:
     """App chrome behaviour: sliding indicator on the top navigation and a short
     cross-fade when the page changes. Mounted once per run by app.py; renders

@@ -1,0 +1,12 @@
+1x batting:Leaderboard {"e0":true,"r":{"ms":3216,"frames":399,"p50":7,"p95":7.4,"p99":41.8,"max":167.2,"over33":5,"longTasks":0,"longestTask":0,"cls":0.0004,"tabs":8},"console":[]}
+1x bowling:Leaderboard {"e0":true,"r":{"ms":3236,"frames":408,"p50":7,"p95":13.8,"p99":27.9,"max":83.6,"over33":3,"longTasks":0,"longestTask":0,"cls":0.0001,"tabs":8},"console":[]}
+1x explorer {"r":{"ms":4291,"frames":514,"p50":7,"p95":14.3,"p99":27.9,"max":83.7,"over33":3,"longTasks":0,"longestTask":0,"cls":0,"tabs":8},"console":[]}
+4x batting:Leaderboard {"e0":true,"r":{"ms":5016,"frames":263,"p50":7,"p95":42.2,"p99":195.1,"max":202.4,"over33":37,"longTasks":16,"longestTask":149,"cls":0.0005,"tabs":8},"console":[]}
+4x bowling:Leaderboard {"e0":true,"r":{"ms":5141,"frames":281,"p50":7,"p95":38.1,"p99":174.4,"max":195.1,"over33":38,"longTasks":14,"longestTask":145,"cls":0.0001,"tabs":8},"console":[]}
+4x explorer {"r":{"ms":7183,"frames":299,"p50":7.1,"p95":104.6,"p99":202.3,"max":206.7,"over33":70,"longTasks":26,"longestTask":146,"cls":0,"tabs":8},"console":[]}
+4x-v2 batting:Leaderboard {"e0":true,"r":{"ms":4634,"frames":279,"p50":7,"p95":49,"p99":118.7,"max":167.3,"over33":27,"longTasks":7,"longestTask":79,"cls":0.0005,"tabs":8},"console":[]}
+4x-v2 explorer {"r":{"ms":5820,"frames":295,"p50":7.1,"p95":65.6,"p99":111.2,"max":119.1,"over33":42,"longTasks":13,"longestTask":68,"cls":0,"tabs":8},"console":[]}
+4x-v3 ex4 {"r":{"ms":6457,"frames":319,"p50":7.1,"p95":90.6,"p99":146.3,"max":167.3,"over33":43,"longTasks":25,"longestTask":118,"cls":0,"tabs":8},"console":[]}
+4x-v3 ex4 {"r":{"ms":5763,"frames":339,"p50":7.1,"p95":63.2,"p99":108.9,"max":156.1,"over33":26,"longTasks":13,"longestTask":99,"cls":0,"tabs":8},"console":[]}
+4x-v3 bl4 {"e0":true,"r":{"ms":4511,"frames":277,"p50":7,"p95":55.7,"p99":125.5,"max":132.5,"over33":24,"longTasks":14,"longestTask":93,"cls":0.0004,"tabs":8},"console":[]}
+4x-v3 bl4 {"e0":true,"r":{"ms":4234,"frames":295,"p50":7,"p95":34.9,"p99":105.4,"max":181.2,"over33":15,"longTasks":7,"longestTask":83,"cls":0.0004,"tabs":8},"console":[]}

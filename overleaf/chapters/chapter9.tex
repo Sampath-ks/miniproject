@@ -1,0 +1,22 @@
+\chapter{CONCLUSIONS AND FUTURE SCOPE}\label{CONCLUSIONS}
+\onehalfspacing
+
+\section{Conclusion}\label{Conclusion}
+We started with more than half a million ball-by-ball records spread across three competitions: the IPL, the Syed Mushtaq Ali Trophy and India's T20 internationals~\cite{cricsheet}. We finished with a single database and an eleven-page dashboard built on top of it. The hardest part was not the dashboard. It was making sure that a player is the same person in every competition, and that every number on screen comes from the deliveries themselves through one set of cricket rules that we can test. The build runs as a single transaction and can be repeated from scratch. If a refresh produces a worse database than the one already in use, the pipeline keeps the old one.
+
+The forecasting work taught us as much about where the model helps as about where it does not. A gradient-boosted model~\cite{friedman,sklearn}, given only what was known before each innings, made smaller errors than recent form for runs, strike rate, wickets and economy over seven test seasons. Its lead over a smoothed career average was much thinner, though. For runs and wickets the gain was small, and for strike rate there was none. We therefore show a range only where we checked that the range actually covers the outcome often enough. We also built a second model to predict batting position. It could not beat simple baselines, so we left it out of the application.
+
+All 171 automated tests pass, including the checks against published scorecards~\cite{espn2016}, and on desktop the application met its accessibility and frame-time targets. Most of the remaining weaknesses do not come from the code. They come from gaps in the source data and from the fact that a single T20 innings is very hard to predict. In our view the two most useful next steps are to score the forecasts on a season the model has never seen and to give it some match context.
+
+\section{Future Scope}\label{Future Scope}
+The limitations listed earlier point to some clear next steps for the project:
+\begin{itemize}
+\item \textbf{A true holdout test.} The test seasons helped shape the model design, so the accuracy we report is a little optimistic. The next season played after the design was locked will give an honest score.
+\item \textbf{Match context.} At present, match-ups and forecasts ignore where the game is played, how strong the opposition is and what the match situation is. Adding these should make both more useful.
+\item \textbf{Adaptive phases.} The powerplay, middle and death phases use fixed over numbers. In shortened matches, boundaries that adjust to the overs lost~\cite{dl} would be more accurate.
+\item \textbf{More data sources.} Other sources could fill the missing Afghanistan matches and the SMAT seasons. Each match would keep a record of where it came from.
+\item \textbf{Stronger CI checks.} Continuous integration could render every page against the real database, not just run the unit tests.
+\item \textbf{Women's T20 cricket.} The same pipeline could be applied to women's T20 cricket with very few changes.
+\end{itemize}
+% Prints all 16 references; delete once every entry is cited in the chapters.
+\nocite{*}

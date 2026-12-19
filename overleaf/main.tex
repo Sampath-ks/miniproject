@@ -1,0 +1,59 @@
+\documentclass[12pt,a4paper]{report}
+
+\input{packages}
+\usepackage{tabularx}
+\newcolumntype{L}{>{\centering\arraybackslash}X}
+\input{variables}
+\input{format}
+
+\begin{document}
+
+% Title, certificate and declaration: no page numbers, not in Contents.
+\input{titlepage}
+\input{certificate}
+\input{declaration}
+\cleardoublepage
+
+% Front matter: roman page numbers (i, ii, iii ...).
+\pagenumbering{roman}
+\setcounter{page}{1}
+\pagestyle{plain}
+\input{acknowledgement}
+\input{abstract}
+
+\tableofcontents
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+\listoffigures
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF TABLES}
+\listoftables
+
+% Main chapters: arabic page numbers starting at 1.
+\clearpage
+\pagenumbering{arabic}
+\chapterpagestrue
+\pagestyle{chapterstyle}
+
+\include{chapters/chapter1}
+\include{chapters/chapter2}
+\include{chapters/chapter3}
+\include{chapters/chapter4}
+\include{chapters/chapter5}
+\include{chapters/chapter6}
+\include{chapters/chapter7}
+\include{chapters/chapter8}
+\include{chapters/chapter9}
+
+% References: page numbers continue, and the entry appears in Contents.
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{REFERENCES}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

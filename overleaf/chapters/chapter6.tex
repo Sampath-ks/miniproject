@@ -1,7 +1,175 @@
-\chapter{IMPLEMENTATION}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CHAPTER 6
+% IMPLEMENTATION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{IMPLEMENTATION}\label{chap:implementation}
 
 \onehalfspacing
 
-\section{Algorithm}
-\section{Flow chart}
-\section{Pseudo Code}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Algorithm} \label{sec:algorithm}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+The implementation has two offline procedures, the data refresh and the
+training of the forecasting models. Both are run by the maintainer, and the
+dashboard only reads their output.
+
+\subsection{Data Refresh} \label{sec:alg-refresh}
+
+The refresh script runs the following stages in order, and each stage must
+pass before the next one starts.
+
+\begin{enumerate}
+    \item Download the three Cricsheet archives.
+    \item Extract them safely; archive members with paths are refused.
+    \item Build a new database in a temporary file.
+    \item Run the integrity check.
+    \item Compare the new database with the current one. The run stops if a
+          match has disappeared or existing totals have changed.
+    \item Train and evaluate the models.
+    \item With the \texttt{-{}-promote} option, swap the new files in
+          atomically and keep backups.
+    \item With the \texttt{-{}-package} option, write the compressed copies
+          to \texttt{deploy/}.
+\end{enumerate}
+
+Without \texttt{-{}-promote}, the live database and model are untouched and
+the run only reports.
+
+\subsection{Model Training and Selection} \label{sec:alg-model}
+
+For each target (runs, strike rate, wickets and economy), the training
+procedure is as follows.
+
+\begin{enumerate}
+    \item Compute the leak-free features from the innings history and
+          shrink small samples towards the league average.
+    \item For each season $Y$ from 2019 to 2025, train on seasons up to
+          $Y$ and predict season $Y+1$, blending the output 50/50 with the
+          smoothed last-ten-innings form.
+    \item Score the forecast against the five baselines, using both the
+          innings error and the pre-season error.
+    \item Use the model for the target if its pre-season error is lower
+          than that of last-ten form; otherwise show last-ten form.
+    \item Calibrate the 80 percent ranges on the previous season in ten
+          bins of predicted value, and keep a range only if its coverage is
+          within five points of 80 percent.
+    \item Refit the models on all seasons and save them, together with
+          their intervals, to the file \texttt{performance.joblib}.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Flow Chart} \label{sec:flowchart}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Figure~\ref{fig:build-flow} shows how the database is built. A file that
+cannot be read is logged and skipped, and so is a match without exactly two
+teams. Every skip is counted in the load report. The per-match quality
+checks run separately and only report.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[height=0.62\textheight,keepaspectratio]{images/build_flow.png}
+\caption{Flowchart of the database build}
+\label{fig:build-flow}
+\end{figure}
+
+Figure~\ref{fig:refresh-flow} shows the stages of the refresh pipeline.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/refresh_flow.png}
+\caption{Stages of the data refresh pipeline}
+\label{fig:refresh-flow}
+\end{figure}
+
+Figure~\ref{fig:model-flow} shows how the forecasting models are trained,
+evaluated and selected.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/model_flow.png}
+\caption{Model training, evaluation and selection}
+\label{fig:model-flow}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Pseudo Code} \label{sec:pseudocode}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Algorithm~\ref{alg:evaluate} gives the evaluation and selection of the
+forecasting models, and Algorithm~\ref{alg:build} gives the database build.
+
+% The shorter algorithm comes first so it fits under the text above;
+% [H] keeps each algorithm exactly here instead of floating to a new page.
+\begin{algorithm}[H]
+\small
+\begin{algorithmic}[1]
+\Require Innings history, targets: runs, strike rate, wickets, economy
+\Ensure Saved models \texttt{performance.joblib}
+\State compute leak-free features and shrink small samples to the league
+       average
+\For{$Y = 2019$ \textbf{to} $2025$}
+  \State train the models on seasons up to $Y$
+  \State predict season $Y+1$ and blend 50/50 with the smoothed last-10 form
+  \State score the forecast against the five baselines (innings and
+         pre-season MAE)
+\EndFor
+\For{each target}
+  \If{model pre-season MAE $<$ last-10 form pre-season MAE}
+    \State use the model for this target
+  \Else
+    \State show the last-10 form instead
+  \EndIf
+  \State calibrate the 80\% range on the previous season in 10 bins of
+         predicted value
+  \If{tested coverage is within 5 points of 80\%}
+    \State ship the range for this target
+  \EndIf
+\EndFor
+\State refit the models on all seasons and save them
+\end{algorithmic}
+\caption{Evaluation and selection of the forecasting models}
+\label{alg:evaluate}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\small
+\begin{algorithmic}[1]
+\Require Source folders: IPL, SMAT, T20I, T20 World Cup, legacy T20I
+\Ensure \texttt{cricket.db}, or an error with the old database kept
+\State $\textit{loaded} \gets \emptyset$
+\For{each source folder}
+  \For{each match file in the folder}
+    \If{the match id is in \textit{loaded}}
+      \State count a duplicate skip \textbf{and} \textbf{continue}
+    \EndIf
+    \State read the file in the modern or the legacy layout
+    \If{the file is unreadable}
+      \State log the error \textbf{and} \textbf{continue}
+    \EndIf
+    \If{the folder requires India \textbf{and} India did not play}
+      \State count a filtered skip \textbf{and} \textbf{continue}
+    \EndIf
+    \If{the match does not have exactly two teams}
+      \State log the error \textbf{and} \textbf{continue}
+    \EndIf
+    \State register the teams and players
+    \State build the match, innings and delivery rows
+    \State add the match id to \textit{loaded}
+  \EndFor
+\EndFor
+\State derive \texttt{batting\_stats}, \texttt{bowling\_stats} and
+       \texttt{player\_performance} using the cricket rules
+\State write the eleven tables to \texttt{cricket.db.tmp} in one
+       transaction
+\If{the foreign-key check is clean}
+  \State replace \texttt{cricket.db} with the temporary file (atomic rename)
+\Else
+  \State raise an error \textbf{and} keep the old database
+\EndIf
+\end{algorithmic}
+\caption{Database build}
+\label{alg:build}
+\end{algorithm}

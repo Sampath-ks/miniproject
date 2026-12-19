@@ -1,4 +1,5 @@
 """Render PDF pages to PNG contact sheets for visual inspection: python sheets.py <pdf> <outdir> [per_sheet] [zoom]"""
+
 import sys
 from pathlib import Path
 
@@ -16,7 +17,7 @@ for i, page in enumerate(doc):
     imgs.append(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
 cols = 3 if per >= 6 else per
 for s in range(0, len(imgs), per):
-    grp = imgs[s:s + per]
+    grp = imgs[s : s + per]
     w, h = grp[0].size
     rows = (len(grp) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * w + (cols - 1) * 8, rows * h + (rows - 1) * 8), (120, 120, 120))

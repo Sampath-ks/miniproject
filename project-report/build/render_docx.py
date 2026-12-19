@@ -1,4 +1,5 @@
 """Build Project_Report.docx from the same content as the PDF (python-docx)."""
+
 import json
 import re
 from pathlib import Path
@@ -7,7 +8,7 @@ from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_LINE_SPACING, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -29,12 +30,16 @@ def set_font(run, size=None, bold=None, italic=None, name=FONT):
     rpr = run._element.get_or_add_rPr()
     rf = rpr.find(qn("w:rFonts"))
     if rf is None:
-        rf = OxmlElement("w:rFonts"); rpr.insert(0, rf)
+        rf = OxmlElement("w:rFonts")
+        rpr.insert(0, rf)
     for a in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
         rf.set(qn(a), name)
-    if size: run.font.size = Pt(size)
-    if bold is not None: run.font.bold = bold
-    if italic is not None: run.font.italic = italic
+    if size:
+        run.font.size = Pt(size)
+    if bold is not None:
+        run.font.bold = bold
+    if italic is not None:
+        run.font.italic = italic
 
 
 def fmt(p, align=WD_ALIGN_PARAGRAPH.JUSTIFY, spacing=1.5, before=0, after=6, keep=False):
@@ -43,7 +48,8 @@ def fmt(p, align=WD_ALIGN_PARAGRAPH.JUSTIFY, spacing=1.5, before=0, after=6, kee
     pf.line_spacing = spacing
     pf.space_before = Pt(before)
     pf.space_after = Pt(after)
-    if keep: pf.keep_with_next = True
+    if keep:
+        pf.keep_with_next = True
     return p
 
 
@@ -61,15 +67,29 @@ def rich(p, text, size=12):
 
 
 def field(p, instr, size=10):
-    r = p.add_run(); set_font(r, size)
-    b = OxmlElement("w:fldChar"); b.set(qn("w:fldCharType"), "begin"); r._r.append(b)
-    r2 = p.add_run(); set_font(r2, size)
-    it = OxmlElement("w:instrText"); it.set(qn("xml:space"), "preserve"); it.text = instr; r2._r.append(it)
-    r3 = p.add_run(); set_font(r3, size)
-    s = OxmlElement("w:fldChar"); s.set(qn("w:fldCharType"), "separate"); r3._r.append(s)
-    r4 = p.add_run("1"); set_font(r4, size)
-    r5 = p.add_run(); set_font(r5, size)
-    e = OxmlElement("w:fldChar"); e.set(qn("w:fldCharType"), "end"); r5._r.append(e)
+    r = p.add_run()
+    set_font(r, size)
+    b = OxmlElement("w:fldChar")
+    b.set(qn("w:fldCharType"), "begin")
+    r._r.append(b)
+    r2 = p.add_run()
+    set_font(r2, size)
+    it = OxmlElement("w:instrText")
+    it.set(qn("xml:space"), "preserve")
+    it.text = instr
+    r2._r.append(it)
+    r3 = p.add_run()
+    set_font(r3, size)
+    s = OxmlElement("w:fldChar")
+    s.set(qn("w:fldCharType"), "separate")
+    r3._r.append(s)
+    r4 = p.add_run("1")
+    set_font(r4, size)
+    r5 = p.add_run()
+    set_font(r5, size)
+    e = OxmlElement("w:fldChar")
+    e.set(qn("w:fldCharType"), "end")
+    r5._r.append(e)
 
 
 def border(p, side):
@@ -78,12 +98,14 @@ def border(p, side):
     el = OxmlElement(f"w:{side}")
     for k, v in (("w:val", "single"), ("w:sz", "4"), ("w:space", "1"), ("w:color", "000000")):
         el.set(qn(k), v)
-    bdr.append(el); ppr.append(bdr)
+    bdr.append(el)
+    ppr.append(bdr)
 
 
 def pgnum(section, fmt_, start):
     el = OxmlElement("w:pgNumType")
-    el.set(qn("w:fmt"), fmt_); el.set(qn("w:start"), str(start))
+    el.set(qn("w:fmt"), fmt_)
+    el.set(qn("w:start"), str(start))
     section._sectPr.append(el)
 
 
@@ -105,7 +127,10 @@ def header_footer(section, foot_kind):
 
 def cell_shade(cell, color="E6E6E6"):
     tcpr = cell._tc.get_or_add_tcPr()
-    sh = OxmlElement("w:shd"); sh.set(qn("w:val"), "clear"); sh.set(qn("w:color"), "auto"); sh.set(qn("w:fill"), color)
+    sh = OxmlElement("w:shd")
+    sh.set(qn("w:val"), "clear")
+    sh.set(qn("w:color"), "auto")
+    sh.set(qn("w:fill"), color)
     tcpr.append(sh)
 
 
@@ -113,7 +138,9 @@ def no_borders(table):
     tblpr = table._tbl.tblPr
     b = OxmlElement("w:tblBorders")
     for s in ("top", "left", "bottom", "right", "insideH", "insideV"):
-        e = OxmlElement(f"w:{s}"); e.set(qn("w:val"), "nil"); b.append(e)
+        e = OxmlElement(f"w:{s}")
+        e.set(qn("w:val"), "nil")
+        b.append(e)
     tblpr.append(b)
 
 
@@ -130,16 +157,21 @@ def main():
     pages = json.loads((HERE / "out" / "toc_pages.json").read_text())
     doc = Document()
     st = doc.styles["Normal"]
-    st.font.name = FONT; st.font.size = Pt(12)
+    st.font.name = FONT
+    st.font.size = Pt(12)
     st.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)
     for name, size in (("Heading 1", 16), ("Heading 2", 14)):
         h = doc.styles[name]
-        h.font.name = FONT; h.font.size = Pt(size); h.font.bold = True; h.font.color.rgb = RGBColor(0, 0, 0)
+        h.font.name = FONT
+        h.font.size = Pt(size)
+        h.font.bold = True
+        h.font.color.rgb = RGBColor(0, 0, 0)
         h.font.italic = False
         rpr = h.element.get_or_add_rPr()
         rf = rpr.find(qn("w:rFonts"))
         if rf is None:
-            rf = OxmlElement("w:rFonts"); rpr.insert(0, rf)
+            rf = OxmlElement("w:rFonts")
+            rpr.insert(0, rf)
         for a in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
             rf.set(qn(a), FONT)
         for a in ("w:asciiTheme", "w:hAnsiTheme", "w:cstheme", "w:eastAsiaTheme"):
@@ -157,10 +189,12 @@ def main():
 
     # ---- title page
     m = META
+
     def tp(text, size=12, bold=False, before=0, after=6):
         p = fmt(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 1.3, before, after)
         set_font(p.add_run(text), size, bold=bold)
         return p
+
     tp(m["university"], 13)
     tp("A Mini Project Report on", before=14)
     tp(m["title"], 20, True)
@@ -176,7 +210,8 @@ def main():
     lg = tp("[College Logo]", 11, before=10, after=10)
     for side in ("top", "bottom", "left", "right"):
         border(lg, side)
-    lg.paragraph_format.left_indent = Inches(2.1); lg.paragraph_format.right_indent = Inches(2.1)
+    lg.paragraph_format.left_indent = Inches(2.1)
+    lg.paragraph_format.right_indent = Inches(2.1)
     tp(m["dept"], bold=True, after=2)
     tp(m["college"], bold=True, after=0)
     tp(m["place"])
@@ -187,11 +222,13 @@ def main():
     def front_title(t):
         p = fmt(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 1.3, 0, 12)
         set_font(p.add_run(t.upper()), 16, bold=True)
+
     front_title("Abstract")
     for a in ABSTRACT:
         rich(fmt(doc.add_paragraph()), a)
     p = fmt(doc.add_paragraph(), before=8)
-    set_font(p.add_run("Keywords: "), 12, bold=True); set_font(p.add_run(KEYWORDS), 12)
+    set_font(p.add_run("Keywords: "), 12, bold=True)
+    set_font(p.add_run(KEYWORDS), 12)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
     # ---- table of contents (pre-filled field; Word refreshes it on open)
@@ -206,13 +243,20 @@ def main():
             ts.element.set(qn("w:styleId"), f"TOC{lvl}")
             ts.element.attrib.pop(qn("w:customStyle"), None)
         ts.base_style = doc.styles["Normal"]
-        ts.font.name = FONT; ts.font.size = Pt(12); ts.font.bold = (lvl == 1)
+        ts.font.name = FONT
+        ts.font.size = Pt(12)
+        ts.font.bold = lvl == 1
         tf = ts.paragraph_format
-        tf.line_spacing = 1.0; tf.space_before = Pt(3 if lvl == 1 else 0); tf.space_after = Pt(0)
+        tf.line_spacing = 1.0
+        tf.space_before = Pt(3 if lvl == 1 else 0)
+        tf.space_after = Pt(0)
         tf.left_indent = Inches(0 if lvl == 1 else 0.3)
         tf.tab_stops.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
-    entries = [(1, "Abstract", "i")] + [(lvl, label, str(pages.get(label, ""))) for lvl, label, _ in toc] + \
-              [(1, "References", str(pages.get("References", "")))]
+    entries = (
+        [(1, "Abstract", "i")]
+        + [(lvl, label, str(pages.get(label, ""))) for lvl, label, _ in toc]
+        + [(1, "References", str(pages.get("References", "")))]
+    )
     for i, (lvl, label, pg) in enumerate(entries):
         p = fmt(doc.add_paragraph(style=f"toc {lvl}"), WD_ALIGN_PARAGRAPH.LEFT, 1.0, 3 if lvl == 1 else 0, 0)
         p.paragraph_format.tab_stops.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
@@ -220,16 +264,24 @@ def main():
             p.paragraph_format.left_indent = Inches(0.3)
         if i == 1:  # the field starts at the first chapter entry (Abstract is static)
             r = p.add_run()
-            b = OxmlElement("w:fldChar"); b.set(qn("w:fldCharType"), "begin"); r._r.append(b)
+            b = OxmlElement("w:fldChar")
+            b.set(qn("w:fldCharType"), "begin")
+            r._r.append(b)
             r2 = p.add_run()
-            it = OxmlElement("w:instrText"); it.set(qn("xml:space"), "preserve"); it.text = ' TOC \\o "1-2" \\h \\z \\u '
+            it = OxmlElement("w:instrText")
+            it.set(qn("xml:space"), "preserve")
+            it.text = ' TOC \\o "1-2" \\h \\z \\u '
             r2._r.append(it)
             r3 = p.add_run()
-            s = OxmlElement("w:fldChar"); s.set(qn("w:fldCharType"), "separate"); r3._r.append(s)
+            s = OxmlElement("w:fldChar")
+            s.set(qn("w:fldCharType"), "separate")
+            r3._r.append(s)
         set_font(p.add_run(f"{label}\t{pg}"), 12, bold=(lvl == 1))
         if i == len(entries) - 1:
             r = p.add_run()
-            e = OxmlElement("w:fldChar"); e.set(qn("w:fldCharType"), "end"); r._r.append(e)
+            e = OxmlElement("w:fldChar")
+            e.set(qn("w:fldCharType"), "end")
+            r._r.append(e)
 
     # ---- body section (arabic numbering from 1)
     body = doc.add_section(WD_SECTION.NEW_PAGE)
@@ -245,7 +297,8 @@ def main():
             fmt(h, WD_ALIGN_PARAGRAPH.CENTER, 1.3, 0, 14)
             h.paragraph_format.page_break_before = not first_chapter
             first_chapter = False
-            r = h.add_run(f"CHAPTER {it['num']}"); set_font(r, 16, bold=True)
+            r = h.add_run(f"CHAPTER {it['num']}")
+            set_font(r, 16, bold=True)
             r.add_break()
             set_font(h.add_run(it["title"].upper()), 16, bold=True)
         elif t == "h2":
@@ -263,7 +316,12 @@ def main():
             set_font(p.add_run(it["text"].replace("          ", "\u2003\u2003\u2003")), 12)
         elif t == "fig":
             p = fmt(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER, 1.0, 6, 0, keep=True)
-            p.add_run().add_picture(str(ASSETS / f"{it['file']}.png"), width=Inches(TEXT_W * it["w"] / 100 * (0.75 if it["file"] in ("fig_mae", "fig_coverage") else FIG_SCALE)))
+            p.add_run().add_picture(
+                str(ASSETS / f"{it['file']}.png"),
+                width=Inches(
+                    TEXT_W * it["w"] / 100 * (0.75 if it["file"] in ("fig_mae", "fig_coverage") else FIG_SCALE)
+                ),
+            )
             caption(doc, f"Figure {it['num']}:", it["cap"])
         elif t == "figgrid":
             tb = doc.add_table(rows=2 * 2, cols=3)
@@ -285,7 +343,8 @@ def main():
                 for row in tb.rows:
                     row.cells[j].width = Inches(TEXT_W * w / 100)
             for j, hd in enumerate(it["head"]):
-                c = tb.rows[0].cells[j]; cell_shade(c)
+                c = tb.rows[0].cells[j]
+                cell_shade(c)
                 set_font(fmt(c.paragraphs[0], WD_ALIGN_PARAGRAPH.LEFT, 1.0, 1, 1).add_run(hd), 11, bold=True)
             for i, r in enumerate(it["rows"], 1):
                 for j, v in enumerate(r):
@@ -298,7 +357,8 @@ def main():
     set_font(h.add_run("REFERENCES"), 16, bold=True)
     for i, r in enumerate(refs, 1):
         p = fmt(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.LEFT, 1.0, 0, 4)
-        p.paragraph_format.left_indent = Inches(0.4); p.paragraph_format.first_line_indent = Inches(-0.4)
+        p.paragraph_format.left_indent = Inches(0.4)
+        p.paragraph_format.first_line_indent = Inches(-0.4)
         set_font(p.add_run(f"[{i}]\t{r}"), 12)
         p.paragraph_format.tab_stops.add_tab_stop(Inches(0.4))
 

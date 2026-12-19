@@ -1,4 +1,5 @@
 """Numbering shared by the PDF and DOCX renderers: chapters, sections, figures, tables, citations."""
+
 import re
 
 from content import BODY, REFERENCES
@@ -14,7 +15,8 @@ def number():
     # pass 1: figure numbers (tokens may refer forward)
     for b in BODY:
         if b[0] == "ch":
-            ch += 1; fig = 0
+            ch += 1
+            fig = 0
         elif b[0] in ("fig", "figgrid"):
             fig += 1
             key = b[1] if b[0] == "fig" else "grid"
@@ -40,7 +42,8 @@ def number():
     for b in BODY:
         t = b[0]
         if t == "ch":
-            ch += 1; sec = fig = tab = 0
+            ch += 1
+            sec = fig = tab = 0
             items.append({"t": "ch", "num": ch, "title": b[1]})
             toc.append((1, f"Chapter {ch}  {b[1]}", f"CHAPTER {ch}"))
         elif t == "h2":

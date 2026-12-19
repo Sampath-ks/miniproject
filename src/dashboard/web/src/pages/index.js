@@ -18,7 +18,11 @@ const BLOCKS = { heading, masthead, figures, glossary, notes, pipeline, statemen
 
 export default function (component) {
   const { data, parentElement, setTriggerValue } = component;
-  let root = parentElement.querySelector(':scope > .pg');
+  // parentElement is the component's ShadowRoot, where ':scope' matches nothing,
+  // so look through its direct children (a missed lookup appended a second block
+  // under the first on every rerun with new data: two players on one page)
+  let root = [...parentElement.children].find((el) => el.classList.contains('pg')) || null;
+  for (const extra of [...parentElement.children].filter((el) => el.classList.contains('pg') && el !== root)) extra.remove();
   if (root && root.dataset.kind !== data.kind) { root.remove(); root = null; }
   if (!root) {
     root = h('div', { class: `pg pg-${data.kind}`, 'data-kind': data.kind });

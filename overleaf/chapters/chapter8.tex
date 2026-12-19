@@ -1,6 +1,216 @@
-\chapter{RESULTS AND DISCUSSION}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CHAPTER 8
+% RESULTS AND DISCUSSION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{RESULTS AND DISCUSSION}\label{chap:results}
 
 \onehalfspacing
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Dataset} \label{sec:dataset}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+Table~\ref{tab:matches} shows the matches in the built database by
+competition.
 
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X
+                            >{\centering\arraybackslash}p{1.8cm}
+                            >{\centering\arraybackslash}p{2.4cm}
+                            >{\centering\arraybackslash}p{2.4cm}
+                            >{\centering\arraybackslash}p{1.8cm}}
+\toprule
+\textbf{Competition} & \textbf{Matches} & \textbf{First match} &
+\textbf{Last match} & \textbf{Seasons} \\
+\midrule
+IPL & 1,243 & 18 Apr 2008 & 31 May 2026 & 19 \\
+SMAT & 828 & 2 Jan 2016 & 6 Dec 2026 & 10 \\
+India T20Is (including 45 T20 World Cup matches) & 289 & 1 Dec 2006 &
+1 Nov 2026 & 36 \\
+\midrule
+\textbf{Total} & \textbf{2,360} & & & \\
+\bottomrule
+\end{tabularx}
+\caption{Matches in the built database by competition}
+\label{tab:matches}
+\end{table}
+
+The database holds 552,376 deliveries and 2,738 players, of whom 1,802 are
+classed as Indian. Of the 2,360 matches, 2,313 have a winner, 27 were tied
+and 20 produced no result; 39 were decided by a rain rule. Twenty people
+have no Cricsheet identifier and are kept as separate, flagged players
+rather than matched by name.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Dashboard} \label{sec:dashboard-results}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Figure~\ref{fig:dashboard} shows six pages captured from the running
+application. The overview (a) leads with the dataset's scale. The profile
+(b) shows a player's season-by-season record. The comparison (c) places two
+players' figures on shared bars. The match-up page (d) states the
+head-to-head record in words and figures, for example V Kohli against
+SP Narine: 184 runs from 180 balls with four dismissals. The phases page
+(e) moves through the twenty overs, and the model page (f) sets each
+forecast error against the last-ten-innings baseline. Every page applies the
+global filters and offers CSV downloads.
+
+\begin{figure}[htbp]
+\centering
+\captionsetup[subfigure]{font=footnotesize,justification=centering}
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{images/dash_overview.jpg}
+  \caption{Overview}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{images/dash_players.jpg}
+  \caption{Players: season by season}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{images/dash_compare.jpg}
+  \caption{Compare}
+\end{subfigure}
+
+\vspace{0.6em}
+
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{images/dash_matchups.jpg}
+  \caption{Matchups}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{images/dash_phases.jpg}
+  \caption{Phases}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{images/dash_models.jpg}
+  \caption{Models: error against error}
+\end{subfigure}
+\caption{Screenshots of the running dashboard ($1440 \times 900$ viewport,
+real data)}
+\label{fig:dashboard}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Model Evaluation} \label{sec:model-eval}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Table~\ref{tab:mae} gives the pooled pre-season mean absolute error (MAE)
+of the model and the baselines over the test seasons 2020 to 2026.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}
+                >{\centering\arraybackslash}p{1.6cm}
+                >{\centering\arraybackslash}p{1.6cm}
+                >{\centering\arraybackslash}p{1.6cm}
+                >{\centering\arraybackslash}p{1.6cm}
+                >{\centering\arraybackslash}p{1.6cm}
+                >{\centering\arraybackslash}p{1.6cm}}
+\toprule
+\textbf{Target} & \textbf{Player-seasons} & \textbf{Model (blended)} &
+\textbf{Model alone} & \textbf{Career} & \textbf{Last 10} &
+\textbf{League} \\
+\midrule
+Runs per innings & 974 & 6.346 & 6.279 & 6.604 & 7.686 & 8.801 \\
+Strike rate & 955 & 20.344 & 19.541 & 20.046 & 24.255 & 23.666 \\
+Wickets per innings & 774 & 0.318 & 0.316 & 0.318 & 0.398 & 0.336 \\
+Economy (runs per over) & 774 & 1.047 & 1.041 & 1.192 & 1.254 & 1.330 \\
+\bottomrule
+\end{tabular}
+\caption{Pooled pre-season mean absolute error, test seasons 2020 to 2026
+(lower is better)}
+\label{tab:mae}
+\end{table}
+
+Figure~\ref{fig:mae} compares the blended model with the career average and
+the last-ten-innings form.
+
+% [H] keeps the figure here so the text below fills the rest of the page.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/mae_chart.png}
+\caption{Pre-season error of the model compared with two baselines}
+\label{fig:mae}
+\end{figure}
+
+For all four targets the model's pre-season error is lower than
+last-ten-innings form, by 17.4, 16.1, 20.1 and 16.5 percent respectively,
+so the decision rule uses the model everywhere. The comparison with the
+career average is closer. The model is clearly better for economy (12.2
+percent lower) and slightly better for runs (3.9 percent), level for
+wickets, and slightly worse for strike rate (20.344 against 20.046). The
+model alone scores marginally better than the 50/50 blend on these pooled
+seasons. For runs, the Spearman rank correlation between forecast and
+actual season averages is 0.649, against 0.548 for last-ten form.
+
+The calibrated ranges achieved 78.8 percent coverage for runs and 78.4
+percent for economy over 13,384 and 10,154 innings, within the five-point
+tolerance, so they are shown. The wickets range covered 87.3 percent and is
+not shown, and no range is shown for strike rate. The coverage in each test
+season is plotted in Figure~\ref{fig:coverage}.
+
+% [!htb] lets the figure sit at the top or bottom of a text page,
+% never alone on a page of its own.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.8\textwidth]{images/coverage_chart.png}
+\caption{Coverage of the 80 percent ranges by test season}
+\label{fig:coverage}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion} \label{sec:discussion}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+The results show that a gradient-boosted model, built only from
+information available before each innings, beats recent form on all four
+targets. They also show where it adds little: its advantage over the
+smoothed career average is small for runs and wickets, and absent for
+strike rate.
+
+A second model, recommending each batter's best position from playing
+style, chose the actual best position for 31.1 percent of 241 held-out
+players, against 42.3 percent for the most-used position and 37.1 percent
+for a random choice. It was therefore not adopted, and the Positions page
+shows the historical best instead.
+
+Because the test seasons were examined during design, these scores are
+somewhat optimistic. The first season added after 16 December 2026 will be
+a true holdout.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Limitations} \label{sec:limitations}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{itemize}
+    \item Cricsheet's T20I archive contains no match involving
+          Afghanistan, so India's T20I totals are lower than official
+          figures. SMAT coverage is incomplete in every season: 2016/17 and
+          2025/26 are absent and 2024/25 has eight matches.
+    \item ``Indian player'' is defined by a rule (SMAT or India T20I
+          appearances), not by nationality.
+    \item Phases use fixed over numbers, so phase figures in the 39
+          rain-affected matches are approximate.
+    \item Head-to-head and position figures describe what happened;
+          opposition, venue and match situation are not modelled.
+    \item A single T20 innings is highly random. Forecasts are expectations
+          with wide ranges, and their reported accuracy is somewhat
+          optimistic because the test seasons informed the design.
+    \item On mobile, one definition list on the overview page and the
+          sidebar toggle provided by Streamlit do not fully meet
+          accessibility guidance, and slow processors drop frames on the
+          explorer.
+\end{itemize}

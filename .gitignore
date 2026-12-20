@@ -43,3 +43,8 @@ desktop.ini
 
 # Node build tooling (the built web script is committed)
 node_modules/
+
+# Locally installed agent skills (npx skills add)
+/skills/
+/skills-lock.json
+/.*/skills/humanizer/
